@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Hyprland
 
 import "./components"
+import "./modules"
 
 PanelWindow {
     // Posición de la barra
@@ -17,9 +18,6 @@ PanelWindow {
     // Apariencia de la ventana
     implicitHeight: 36
     color: "#171717"
-
-
-
 
 
     // Indicadores y reloj
@@ -38,8 +36,11 @@ PanelWindow {
             spacing: 10
 
             StatusIcon { icono: "cpu.svg" }
+            Battery{}
             NetworkStatus{}
-            Audio{}
+            Audio{
+                id: audio
+            }
 
             Clock {
                 color: "#C8B99F"
@@ -65,5 +66,11 @@ PanelWindow {
                 }
             }
         }
+    }
+
+    VolumeOSD{
+        volumen: audio.volumen
+        silenciado: audio.silenciado
+        fuenteAudio: audio
     }
 }

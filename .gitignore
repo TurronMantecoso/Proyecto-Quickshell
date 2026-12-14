@@ -1,1 +1,11 @@
+# Documentación personal
 Pendientes.md
+
+# Archivos temporales
+*.log
+*.tmp
+*.bak
+
+# Archivos de sistema
+.DS_Store
+Thumbs.db
