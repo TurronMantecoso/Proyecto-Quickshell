@@ -1,0 +1,10 @@
+singleton Ui 1.0 Ui.qml
+AppLauncher 1.0 AppLauncher.qml
+Audio 1.0 Audio.qml
+Battery 1.0 Battery.qml
+Clock 1.0 Clock.qml
+Cpu 1.0 Cpu.qml
+FocusedWindow 1.0 FocusedWindow.qml
+NetworkStatus 1.0 NetworkStatus.qml
+StatusIcon 1.0 StatusIcon.qml
+Workspace 1.0 Workspace.qml

@@ -12,6 +12,9 @@ Proyecto en desarrollo enfocado en personalizar la interfaz del escritorio media
 - Indicador de audio integrado con PipeWire.
 - Indicador de conexión de red: Wi-Fi y Ethernet.
 - Iconografía SVG.
+- Tooltips informativos en batería, CPU, red y volumen.
+- **Escalado automático** según la densidad de la pantalla (`components/Ui.qml`, override con `Ui.manualFactor`).
+- **App Launcher integrado** con rejilla de iconos y búsqueda.
 
 ## Estructura
 
@@ -19,13 +22,44 @@ Proyecto en desarrollo enfocado en personalizar la interfaz del escritorio media
 quickshell/
 ├── assets/
 │   └── icons/
+│       ├── battery-*.svg
+│       ├── cpu.svg
+│       ├── ethernet-port.svg
+│       ├── volume-*.svg
+│       ├── wifi-*.svg
+│       ├── terminal.svg
+│       ├── firefox.svg
+│       ├── music.svg
+│       ├── video.svg
+│       ├── files.svg
+│       ├── settings.svg
+│       ├── search.svg
+│       ├── code.svg
+│       ├── image.svg
+│       ├── calc.svg
+│       ├── discord.svg
+│       ├── spotify.svg
+│       ├── calendar.svg
+│       ├── notifications.svg
+│       ├── lockdown-*.svg
+│       └── github.svg
 ├── components/
 │   ├── Audio.qml
 │   ├── Clock.qml
 │   ├── NetworkStatus.qml
 │   ├── StatusIcon.qml
-│   └── Workspace.qml
-└── shell.qml
+│   ├── Cpu.qml
+│   ├── Ui.qml
+│   ├── qmldir
+│   ├── Workspace.qml
+│   ├── AppLauncher.qml
+│   └── AppLauncher.md
+├── modules/
+│   └── VolumeOSD.qml
+├── shell.qml
+├── Pendientes.md
+├── README.md
+└── .gitignore
 ```
 
 ## Instalación

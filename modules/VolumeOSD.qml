@@ -1,6 +1,6 @@
 import QtQuick
 import Quickshell
-
+import "../components"
 
 PanelWindow {
     id: osd
@@ -10,6 +10,16 @@ PanelWindow {
     property var fuenteAudio: null
     property bool audioInicializado: false
     property bool osdActivo: false
+
+    onFuenteAudioChanged: {
+        if (fuenteAudio?.salida?.ready) {
+            audioInicializado = true
+        }
+    }
+
+    Component.onCompleted: {
+        console.log("Salida lista:", fuenteAudio?.salida?.ready)
+    }
 
     aboveWindows: true
     exclusionMode: ExclusionMode.Ignore
@@ -21,10 +31,10 @@ PanelWindow {
         right: true
     }
 
-    implicitHeight: 106
+    implicitHeight: Ui.s(106)
 
     margins {
-        top: 46
+        top: Ui.s(46)
     }
 
     color: "transparent"
@@ -32,8 +42,8 @@ PanelWindow {
     Rectangle {
         id: osdRectangle
 
-        width: 280
-        height: 54
+        width: Ui.s(280)
+        height: Ui.s(54)
         anchors.horizontalCenter: parent.horizontalCenter
 
         opacity: osd.osdActivo ? 1 : 0
@@ -46,22 +56,22 @@ PanelWindow {
         }
 
         color: "#292929"
-        radius: 12
+        radius: Ui.s(12)
 
         border {
-            width: 1
+            width: Math.max(1, Ui.s(1))
             color: "#5A554D"
         }
 
         Row {
             anchors.fill: parent
-            anchors.leftMargin: 16
-            anchors.rightMargin: 16
-            spacing: 12
+            anchors.leftMargin: Ui.s(16)
+            anchors.rightMargin: Ui.s(16)
+            spacing: Ui.s(12)
 
             Image {
-                width: 20
-                height: 20
+                width: Ui.s(20)
+                height: Ui.s(20)
 
                 anchors.verticalCenter: parent.verticalCenter
 
@@ -81,8 +91,8 @@ PanelWindow {
             }
 
             Rectangle {
-                width: 1
-                height: 24
+                width: Math.max(1, Ui.s(1))
+                height: Ui.s(24)
 
                 anchors.verticalCenter: parent.verticalCenter
 
@@ -90,12 +100,12 @@ PanelWindow {
             }
 
             Rectangle {
-                width: 150
-                height: 5
+                width: Ui.s(150)
+                height: Math.max(1, Ui.s(5))
 
                 anchors.verticalCenter: parent.verticalCenter
 
-                radius: 2
+                radius: Ui.s(2)
                 color: "#49443D"
 
                 Rectangle {
@@ -126,7 +136,7 @@ PanelWindow {
                     : Math.round(osd.volumen * 100) + "%"
 
                 color: "#C8B99F"
-                font.pixelSize: 13
+                font.pixelSize: Ui.s(13)
                 font.family: "monospace"
             }
         }
@@ -143,11 +153,22 @@ PanelWindow {
         }
     }
 
+    // Detectar inicialización del dispositivo
+    Connections {
+        target: osd.fuenteAudio?.salida
+
+        function onReadyChanged() {
+            osd.audioInicializado = osd.fuenteAudio.salida.ready
+            console.log("OSD: dispositivo listo:", osd.audioInicializado)
+        }
+    }
     // Detectar cambios de volumen y silencio
     Connections {
         target: osd.fuenteAudio
 
         function onVolumenChanged() {
+            console.log("OSD: volumen detectado")
+
             if (osd.audioInicializado) {
                 osd.visible = true
                 osd.osdActivo = true

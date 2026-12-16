@@ -1,4 +1,3 @@
-
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
@@ -6,7 +5,7 @@ import Quickshell.Hyprland
 Row {
     id: focusedWindow
 
-    spacing: 10
+    spacing: Ui.s(10)
 
     property var ventana: Hyprland.activeToplevel
     property string clase: ventana?.wayland?.appId ?? ""
@@ -16,8 +15,8 @@ Row {
         ?? DesktopEntries.heuristicLookup(clase)
 
     Image {
-        width: 24
-        height: 24
+        width: Ui.s(24)
+        height: Ui.s(24)
 
         anchors.verticalCenter: parent.verticalCenter
 
@@ -32,13 +31,14 @@ Row {
 
     Column {
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 3
+        spacing: Ui.s(3)
 
         Text {
-            width: 260
+            width: Ui.s(260)
 
             text: focusedWindow.ventana?.title ?? "Sin ventana"
             color: "#C8B99F"
+            font.pixelSize: Ui.s(Qt.application.font.pixelSize > 0 ? Qt.application.font.pixelSize : 12)
 
             elide: Text.ElideRight
             wrapMode: Text.NoWrap
@@ -47,7 +47,7 @@ Row {
         Text {
             text: focusedWindow.aplicacion?.name ?? "Aplicación desconocida"
             color: "#A49B8C"
-            font.pixelSize: 11
+            font.pixelSize: Ui.s(11)
         }
     }
 }

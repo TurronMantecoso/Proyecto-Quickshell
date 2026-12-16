@@ -1,4 +1,3 @@
-
 import QtQuick
 
 Rectangle {
@@ -8,8 +7,8 @@ Rectangle {
     property var alHacerClick: function() {}
 
     // Dimensiones y forma
-    width: activo ? 36 : 30
-    height: 22
+    width: activo ? Ui.s(36) : Ui.s(30)
+    height: Ui.s(22)
     y: (parent.height - height) / 2
 
     //radius: height / 2
@@ -23,6 +22,7 @@ Rectangle {
 
         text: numero
         color: activo ? "#292929" : "#A49B8C"
+        font.pixelSize: Ui.s(Qt.application.font.pixelSize > 0 ? Qt.application.font.pixelSize : 12)
     }
 
     // Interacción

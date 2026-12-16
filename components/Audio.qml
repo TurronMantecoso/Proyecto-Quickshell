@@ -1,10 +1,12 @@
-
 import QtQuick
 import Quickshell.Services.Pipewire
 
-
 StatusIcon {
     id: audio
+
+    onVolumenChanged: {
+        console.log("Audio: volumen cambiado", volumen)
+    }
 
     // Dispositivo de salida predeterminado
     property var salida: Pipewire.defaultAudioSink
@@ -18,6 +20,10 @@ StatusIcon {
         : volumen <= 0.3 ? "volume.svg"
         : volumen <= 0.6 ? "volume-1.svg"
         : "volume-2.svg"
+
+    tooltip: silenciado
+        ? "VOLUMEN · SILENCIADO"
+        : "VOLUMEN " + Math.round(volumen * 100) + "%"
 
     // Seguimiento del dispositivo
     PwObjectTracker {

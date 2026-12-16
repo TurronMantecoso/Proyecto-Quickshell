@@ -22,13 +22,37 @@ StatusIcon {
 
     property bool cargando: bateria?.state === UPowerDeviceState.Charging
 
+    property string estadoTexto: {
+        switch (estado) {
+            case UPowerDeviceState.Charging:
+                return "CARGANDO"
+            case UPowerDeviceState.Discharging:
+                return "DESCARGANDO"
+            case UPowerDeviceState.FullyCharged:
+                return "CARGA COMPLETA"
+            case UPowerDeviceState.PendingCharge:
+                return "CARGANDO"
+            case UPowerDeviceState.PendingDischarge:
+                return "DESCARGANDO"
+            case UPowerDeviceState.Empty:
+                return "VACÍA"
+            default:
+                return ""
+        }
+    }
+
     icono: cargando
         ? "battery-charging.svg"
-        : porcentaje <= 33
-            ? "battery-low.svg"
-            : porcentaje <= 90
-                ? "battery-medium.svg"
-                : "battery-full.svg"
+        : porcentaje <= 20
+            ? "battery-exclamation-point.svg"
+            : porcentaje <= 33
+                ? "battery-low.svg"
+                : porcentaje <= 90
+                    ? "battery-medium.svg"
+                    : "battery-full.svg"
+
+    tooltip: "BATERÍA " + Math.round(porcentaje) + "%"
+        + (estadoTexto.length > 0 ? " · " + estadoTexto : "")
 
     visible: tieneBateria
 }
