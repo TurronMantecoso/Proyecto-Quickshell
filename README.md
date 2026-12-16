@@ -13,6 +13,7 @@ Proyecto en desarrollo enfocado en personalizar la interfaz del escritorio media
 - Indicador de conexión de red: Wi-Fi y Ethernet.
 - Iconografía SVG.
 - Tooltips informativos en batería, CPU, red y volumen.
+- OSD de volumen y **OSD de brillo**.
 - **Escalado automático** según la densidad de la pantalla (`components/Ui.qml`, override con `Ui.manualFactor`).
 - **App Launcher integrado** con rejilla de iconos y búsqueda.
 
@@ -55,7 +56,10 @@ quickshell/
 │   ├── AppLauncher.qml
 │   └── AppLauncher.md
 ├── modules/
-│   └── VolumeOSD.qml
+│   ├── VolumeOSD.qml
+│   └── BrightnessOSD.qml
+├── scripts/
+│   └── brightness-step
 ├── shell.qml
 ├── Pendientes.md
 ├── README.md

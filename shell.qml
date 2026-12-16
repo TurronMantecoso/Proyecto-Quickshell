@@ -162,6 +162,8 @@ ShellRoot {
             silenciado: audio.silenciado
             fuenteAudio: audio
         }
+
+        BrightnessOSD {}
     }
 
     // Escala automática según la densidad lógica de la pantalla de la barra
