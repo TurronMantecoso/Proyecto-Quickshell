@@ -26,6 +26,8 @@ PanelWindow {
         anchors.leftMargin: 12
         anchors.rightMargin: 12
 
+        FocusedWindow {}
+
         // Indicadores a la derecha
         Item {
             Layout.fillWidth: true
