@@ -1,0 +1,24 @@
+# Dependencias de Proyecto Quickshell
+# Formato: <tipo> <paquete> (tipo: core | optional)
+# Se instalan con pacman -S --needed en Arch Linux.
+
+# Núcleo: barra, audio, red, batería, notificaciones y panel de ajustes
+core quickshell
+core pipewire
+core wireplumber
+core networkmanager
+core bluez
+core bluez-utils
+core upower
+core power-profiles-daemon
+core libnotify
+
+# Opcionales: portapapeles, capturas de pantalla y reproductor
+optional cliphist
+optional wl-clipboard
+optional grim
+optional slurp
+optional swappy
+optional jq
+optional playerctl
+optional xdg-user-dirs

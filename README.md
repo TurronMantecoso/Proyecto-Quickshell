@@ -78,7 +78,15 @@ quickshell/
 │   └── SystemDashboard.qml
 ├── scripts/
 │   ├── brightness-step
+│   ├── install.sh
 │   └── screenshot
+├── extras/
+│   ├── cliphist/
+│   ├── swappy/
+│   ├── themes/YoRHa-dark/
+│   ├── hyprland-binds.conf
+│   └── hyprland-binds.lua
+├── deps.txt
 ├── shell.qml
 ├── Pendientes.md
 ├── README.md
@@ -93,17 +101,42 @@ quickshell/
 
 ## Instalación
 
-Clona el repositorio en la ubicación de configuración de Quickshell:
+Clona el repositorio en la ubicación de configuración de Quickshell y ejecuta el instalador:
 
 ```bash
-git clone https://github.com/USUARIO/REPOSITORIO.git ~/.config/quickshell
+git clone https://github.com/TurronMantecoso/Proyecto-Quickshell.git ~/.config/quickshell
+~/.config/quickshell/scripts/install.sh --start
 ```
 
-Inicia Quickshell:
+Si prefieres clonarlo en otra ruta (por ejemplo `~/dotfiles/quickshell`), enlázalo con `--link`:
 
 ```bash
-qs
+git clone https://github.com/TurronMantecoso/Proyecto-Quickshell.git ~/dotfiles/quickshell
+~/dotfiles/quickshell/scripts/install.sh --link --start
 ```
+
+El instalador (Arch Linux + Hyprland):
+
+- Instala las dependencias de `deps.txt` con `pacman -S --needed` (núcleo y opcionales).
+- Da permisos de ejecución a `scripts/*`.
+- Copia las configuraciones de `extras/` que falten (cliphist, swappy, tema `YoRHa-dark`), sin sobrescribir las existentes.
+- Habilita/inicia `bluetooth.service`, `NetworkManager.service`, `power-profiles-daemon.service` y `cliphist.service`.
+- Añade los atajos de Hyprland (lanzador, portapapeles, capturas y panel de ajustes) a `~/.config/hypr/hyprland.lua` o `hyprland.conf`, de forma idempotente y sin duplicar si ya existen.
+- Arranca Quickshell con `--start` (o `--restart` si ya estaba corriendo).
+
+Opciones útiles:
+
+```bash
+scripts/install.sh --dry-run        # ver qué haría sin cambiar nada
+scripts/install.sh --no-deps        # omitir pacman
+scripts/install.sh --no-optional    # no instalar dependencias opcionales
+scripts/install.sh --no-extras      # no copiar extras/
+scripts/install.sh --no-services    # no tocar servicios
+scripts/install.sh --no-binds       # no tocar atajos de Hyprland
+scripts/install.sh --help
+```
+
+Requisitos: Arch Linux (u otra distro con esos paquetes instalados a mano), Hyprland con `qs` en el PATH y una sesión Wayland. Tras añadir los atajos, recarga Hyprland (`hyprctl reload`) o reinicia sesión.
 
 ---
 

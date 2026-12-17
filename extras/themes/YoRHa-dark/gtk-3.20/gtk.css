@@ -1,0 +1,106 @@
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained-dark.css");
+
+* {
+  font-family: monospace;
+}
+
+window,
+.background {
+  background-color: #1C1C1A;
+  color: #C8B99F;
+}
+
+headerbar,
+.titlebar {
+  background-color: #1C1C1A;
+  background-image: none;
+  color: #C8B99F;
+  border-bottom: 1px solid #3A3833;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+headerbar button,
+button {
+  background-color: #232321;
+  background-image: none;
+  color: #C8B99F;
+  border: 1px solid #3A3833;
+  border-radius: 2px;
+  box-shadow: none;
+  text-shadow: none;
+  -gtk-icon-shadow: none;
+  min-height: 22px;
+  padding: 3px 7px;
+}
+
+headerbar button:hover,
+button:hover {
+  background-color: #2E2C28;
+  border-color: #A58B65;
+  color: #C8B99F;
+}
+
+headerbar button:active,
+headerbar button:checked,
+button:active,
+button:checked {
+  background-color: #A58B65;
+  border-color: #A58B65;
+  color: #1C1C1A;
+}
+
+headerbar button:disabled,
+button:disabled {
+  background-color: #20201E;
+  border-color: #2E2C28;
+  color: #6E6A62;
+}
+
+popover,
+popover.background,
+menu,
+.menu {
+  background-color: #1C1C1A;
+  color: #C8B99F;
+  border: 1px solid #5A554D;
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+popover menuitem:hover,
+menu menuitem:hover {
+  background-color: #2E2C28;
+  color: #C8B99F;
+}
+
+entry,
+spinbutton {
+  background-color: #232321;
+  color: #C8B99F;
+  border: 1px solid #3A3833;
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+entry:focus {
+  border-color: #A58B65;
+}
+
+scale trough {
+  background-color: #3A3833;
+  border-radius: 2px;
+}
+
+scale highlight {
+  background-color: #A58B65;
+  border-radius: 2px;
+}
+
+tooltip,
+tooltip.background {
+  background-color: #1C1C1A;
+  color: #C8B99F;
+  border: 1px solid #5A554D;
+  border-radius: 2px;
+}
