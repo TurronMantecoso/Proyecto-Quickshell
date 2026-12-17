@@ -15,6 +15,7 @@ PanelWindow {
     property bool cerrando: false
     property var notificaciones: []
     property int noLeidas: 0
+    property bool noMolestar: false
     property int maxVisibles: 360
 
     property var ahora: Date.now()
@@ -24,6 +25,7 @@ PanelWindow {
     signal closeRequested()
     signal dismissRequested(var notif)
     signal clearRequested()
+    signal noMolestarRequested(bool valor)
 
     // Paleta YoRHa
     readonly property color colBackground: "#1C1C1A"
@@ -239,6 +241,57 @@ PanelWindow {
                         font.family: "monospace"
                         font.pixelSize: Ui.s(9)
                         font.letterSpacing: Ui.f(0.8)
+                    }
+
+                    // Botón de no molestar
+                    Rectangle {
+                        id: botonNoMolestar
+
+                        Layout.preferredWidth: textoNoMolestar.implicitWidth + Ui.s(14)
+                        Layout.preferredHeight: Ui.s(22)
+                        radius: Ui.s(1)
+                        color: centro.noMolestar
+                            ? "#332E27"
+                            : (noMolestarPointer.containsMouse ? "#2E2C28" : "transparent")
+                        border.width: Math.max(1, Ui.s(1))
+                        border.color: centro.noMolestar || noMolestarPointer.containsMouse
+                            ? centro.colAccent
+                            : centro.colSoftLine
+
+                        Behavior on color {
+                            ColorAnimation { duration: 120 }
+                        }
+                        Behavior on border.color {
+                            ColorAnimation { duration: 120 }
+                        }
+
+                        Text {
+                            id: textoNoMolestar
+
+                            anchors.centerIn: parent
+                            text: centro.noMolestar ? "NO MOLESTAR · ON" : "NO MOLESTAR"
+                            color: centro.noMolestar
+                                ? centro.colText
+                                : (noMolestarPointer.containsMouse
+                                    ? centro.colText
+                                    : centro.colMuted)
+                            font.family: "monospace"
+                            font.pixelSize: Ui.s(8)
+                            font.letterSpacing: Ui.f(0.6)
+
+                            Behavior on color {
+                                ColorAnimation { duration: 120 }
+                            }
+                        }
+
+                        MouseArea {
+                            id: noMolestarPointer
+
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: centro.noMolestarRequested(!centro.noMolestar)
+                        }
                     }
 
                     Rectangle {

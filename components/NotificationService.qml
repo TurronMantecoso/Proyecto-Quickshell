@@ -13,6 +13,8 @@ Item {
     // Avisos visibles: [{ notif, expira, duracion }, ...]
     property var toasts: []
     property int noLeidas: 0
+    // Modo "no molestar": las notificaciones se guardan pero no se muestran
+    property bool noMolestar: false
 
     property int maxHistorial: 50
     property int duracionToast: 5000

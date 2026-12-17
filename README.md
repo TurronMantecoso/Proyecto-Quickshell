@@ -18,6 +18,12 @@ Proyecto en desarrollo enfocado en personalizar la interfaz del escritorio media
 - OSD de volumen y **OSD de brillo**.
 - **Escalado automático** según la densidad de la pantalla (`components/Ui.qml`, override con `Ui.manualFactor`).
 - **Menú de energía** desde el botón de encendido de la barra: bloquear, suspender, cerrar sesión, reiniciar y apagar (con confirmación en acciones destructivas y navegación por teclado).
+- **Panel de ajustes rápidos** con secciones separadas:
+  - Clic en **audio** → Audio (volumen y micrófono con selector de salida).
+  - Clic en **red** → Red + Bluetooth (lista Wi-Fi con conexión/contraseña, adaptador y dispositivos emparejados).
+  - Clic en **batería** → Sistema (tarjeta de batería destacada, brillo, perfil de energía, bloqueo y menú de energía).
+  - El interruptor **No molestar** está en el centro de notificaciones (campana).
+  - `SUPER + A` o `qs ipc call quicksettings toggle` → panel completo con todas las secciones (`toggleAudio`, `toggleRed`, `toggleSistema` por IPC para abrir una sola).
 - **App Launcher integrado** con rejilla de iconos y búsqueda (se abre con `SUPER + R` o `qs ipc call launcher toggle`).
 - **Historial del portapapeles** con `cliphist` + `wl-clipboard`, overlay propio YoRHa con búsqueda, navegación, copiado y borrado (se abre con `SUPER + SHIFT + V` o `qs ipc call clipboard toggle`).
 - **Capturas de pantalla** con `grim` + `slurp` + `swappy`, selección con colores YoRHa, editor `swappy` tematizado y notificación al guardar:
@@ -57,7 +63,9 @@ quickshell/
 │   ├── qmldir
 │   ├── Workspace.qml
 │   ├── AppLauncher.qml
-│   └── AppLauncher.md
+│   ├── AppLauncher.md
+│   ├── QuickSlider.qml
+│   └── QuickToggle.qml
 ├── modules/
 │   ├── VolumeOSD.qml
 │   ├── BrightnessOSD.qml
@@ -66,6 +74,7 @@ quickshell/
 │   ├── NotificationCenter.qml
 │   ├── NotificationToasts.qml
 │   ├── PowerMenu.qml
+│   ├── QuickSettingsPanel.qml
 │   └── SystemDashboard.qml
 ├── scripts/
 │   ├── brightness-step

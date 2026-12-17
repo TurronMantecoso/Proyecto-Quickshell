@@ -31,6 +31,37 @@ ShellRoot {
     // Estado del historial del portapapeles
     property bool clipboardOpen: false
 
+    // Estado del panel de ajustes rápidos
+    property bool quickSettingsOpen: false
+    // Sección visible del panel: "todo", "audio", "red" o "sistema"
+    property string quickSettingsSeccion: "todo"
+
+    function cerrarOverlays() {
+        dashboardOpen = false
+        calendarOpen = false
+        notificationsOpen = false
+        powerOpen = false
+        clipboardOpen = false
+        launcherOpen = false
+    }
+
+    function abrirAjustes(seccion) {
+        if (seccion === undefined)
+            seccion = "todo"
+        cerrarOverlays()
+        quickSettingsSeccion = seccion
+        quickSettingsOpen = true
+    }
+
+    function alternarAjustes(seccion) {
+        if (seccion === undefined)
+            seccion = "todo"
+        var abrir = !quickSettingsOpen || quickSettingsSeccion !== seccion
+        cerrarOverlays()
+        quickSettingsSeccion = seccion
+        quickSettingsOpen = abrir
+    }
+
     // Abre una sección cerrando las demás (overlays exclusivos)
     function alternarDashboard() {
         var abrir = !dashboardOpen
@@ -38,6 +69,7 @@ ShellRoot {
         notificationsOpen = false
         powerOpen = false
         clipboardOpen = false
+        quickSettingsOpen = false
         dashboardOpen = abrir
     }
 
@@ -47,6 +79,7 @@ ShellRoot {
         notificationsOpen = false
         powerOpen = false
         clipboardOpen = false
+        quickSettingsOpen = false
         calendarOpen = abrir
     }
 
@@ -56,6 +89,7 @@ ShellRoot {
         calendarOpen = false
         powerOpen = false
         clipboardOpen = false
+        quickSettingsOpen = false
         notificationsOpen = abrir
     }
 
@@ -64,6 +98,7 @@ ShellRoot {
         calendarOpen = false
         powerOpen = false
         clipboardOpen = false
+        quickSettingsOpen = false
         notificationsOpen = true
     }
 
@@ -74,6 +109,7 @@ ShellRoot {
         notificationsOpen = false
         launcherOpen = false
         clipboardOpen = false
+        quickSettingsOpen = false
         powerOpen = abrir
     }
 
@@ -84,6 +120,7 @@ ShellRoot {
         notificationsOpen = false
         powerOpen = false
         launcherOpen = false
+        quickSettingsOpen = false
         clipboardOpen = abrir
     }
 
@@ -113,6 +150,34 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "quicksettings"
+
+        function toggle() {
+            shellRoot.alternarAjustes("todo")
+        }
+
+        function open() {
+            shellRoot.abrirAjustes("todo")
+        }
+
+        function toggleAudio() {
+            shellRoot.alternarAjustes("audio")
+        }
+
+        function toggleRed() {
+            shellRoot.alternarAjustes("red")
+        }
+
+        function toggleSistema() {
+            shellRoot.alternarAjustes("sistema")
+        }
+
+        function close() {
+            shellRoot.quickSettingsOpen = false
+        }
+    }
+
+    IpcHandler {
         target: "clipboard"
 
         function toggle() {
@@ -125,6 +190,7 @@ ShellRoot {
             shellRoot.notificationsOpen = false
             shellRoot.powerOpen = false
             shellRoot.launcherOpen = false
+            shellRoot.quickSettingsOpen = false
             shellRoot.clipboardOpen = true
         }
 
@@ -314,10 +380,24 @@ ShellRoot {
                             active: shellRoot.dashboardOpen
                             onClicked: shellRoot.alternarDashboard()
                         }
-                        Battery {}
-                        NetworkStatus {}
+                        Battery {
+                            clickable: true
+                            active: shellRoot.quickSettingsOpen
+                                && shellRoot.quickSettingsSeccion === "sistema"
+                            onClicked: shellRoot.alternarAjustes("sistema")
+                        }
+                        NetworkStatus {
+                            clickable: true
+                            active: shellRoot.quickSettingsOpen
+                                && shellRoot.quickSettingsSeccion === "red"
+                            onClicked: shellRoot.alternarAjustes("red")
+                        }
                         Audio {
                             id: audio
+                            clickable: true
+                            active: shellRoot.quickSettingsOpen
+                                && shellRoot.quickSettingsSeccion === "audio"
+                            onClicked: shellRoot.alternarAjustes("audio")
                         }
                         StatusIcon {
                             id: campana
@@ -418,6 +498,28 @@ ShellRoot {
     }
 
     // ---------------------------------------------------------------------
+    // Overlay del panel de ajustes rápidos
+    // ---------------------------------------------------------------------
+    QuickSettingsPanel {
+        id: quickSettings
+
+        open: shellRoot.quickSettingsOpen
+        seccion: shellRoot.quickSettingsSeccion
+
+        onCloseRequested: shellRoot.quickSettingsOpen = false
+
+        onOpenPowerMenu: {
+            shellRoot.quickSettingsOpen = false
+            shellRoot.dashboardOpen = false
+            shellRoot.calendarOpen = false
+            shellRoot.notificationsOpen = false
+            shellRoot.clipboardOpen = false
+            shellRoot.launcherOpen = false
+            shellRoot.powerOpen = true
+        }
+    }
+
+    // ---------------------------------------------------------------------
     // Overlay del dashboard del sistema
     // ---------------------------------------------------------------------
     SystemDashboard {
@@ -482,6 +584,11 @@ ShellRoot {
         open: shellRoot.notificationsOpen
         notificaciones: servicioNotificaciones.notificaciones
         noLeidas: servicioNotificaciones.noLeidas
+        noMolestar: servicioNotificaciones.noMolestar
+
+        onNoMolestarRequested: function(valor) {
+            servicioNotificaciones.noMolestar = valor
+        }
 
         onOpenChanged: {
             if (open)
@@ -501,7 +608,7 @@ ShellRoot {
         id: notificationToasts
 
         entrada: servicioNotificaciones.toasts
-        suprimir: shellRoot.notificationsOpen
+        suprimir: shellRoot.notificationsOpen || servicioNotificaciones.noMolestar
 
         onCerrarToast: function(notif) {
             servicioNotificaciones.quitarToast(notif)

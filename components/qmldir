@@ -7,6 +7,8 @@ Cpu 1.0 Cpu.qml
 FocusedWindow 1.0 FocusedWindow.qml
 NetworkStatus 1.0 NetworkStatus.qml
 NotificationService 1.0 NotificationService.qml
+QuickSlider 1.0 QuickSlider.qml
+QuickToggle 1.0 QuickToggle.qml
 Sparkline 1.0 Sparkline.qml
 StatusIcon 1.0 StatusIcon.qml
 TrayMenu 1.0 TrayMenu.qml
