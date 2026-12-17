@@ -5,7 +5,7 @@ StatusIcon {
     id: audio
 
     onVolumenChanged: {
-        console.log("Audio: volumen cambiado", volumen)
+        //console.log("Audio: volumen cambiado", volumen)
     }
 
     // Dispositivo de salida predeterminado

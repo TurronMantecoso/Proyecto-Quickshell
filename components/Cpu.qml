@@ -10,6 +10,7 @@ StatusIcon {
     property int nucleos: 0
 
     icono: "cpu.svg"
+    clickable: true
 
     tooltip: "CPU " + Math.round(porcentaje) + "%"
         + (nucleos > 0 ? " · " + nucleos + " NÚCLEOS" : "")

@@ -1,0 +1,481 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Wayland
+import "../components"
+
+// Calendario mensual simple, estilo YoRHa.
+// Se abre al hacer clic en el reloj de la barra.
+PanelWindow {
+    id: calendario
+
+    property bool open: false
+    property bool cerrando: false
+
+    property int anio: 2026
+    property int mes: 0
+
+    property int selAnio: 2026
+    property int selMes: 0
+    property int selDia: 1
+
+    property int hoyAnio: 2026
+    property int hoyMes: 0
+    property int hoyDia: 1
+
+    // Geometría fija del panel: evita que las celdas dependan del ancho
+    // medido del Grid/Row (eso provocaba un bucle de relayout y lag).
+    readonly property real anchoPanel: Math.min(Ui.s(304), width - Ui.s(24))
+    readonly property real anchoContenido: anchoPanel - Ui.s(16) * 2
+    readonly property real anchoCelda: (anchoContenido - Ui.s(2) * 6) / 7
+
+    // Calculados una sola vez por mes, no por cada celda
+    readonly property int diasMes: new Date(anio, mes + 1, 0).getDate()
+    readonly property int offsetInicio: (new Date(anio, mes, 1).getDay() + 6) % 7
+
+    readonly property var meses: [
+        "ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO",
+        "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"
+    ]
+    readonly property var mesesCortos: [
+        "ENE", "FEB", "MAR", "ABR", "MAY", "JUN",
+        "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"
+    ]
+    readonly property var diasSemana: ["LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DOM"]
+
+    signal closeRequested()
+
+    // Paleta YoRHa
+    readonly property color colBackground: "#1C1C1A"
+    readonly property color colPanel: "#232321"
+    readonly property color colLine: "#5A554D"
+    readonly property color colSoftLine: "#3A3833"
+    readonly property color colText: "#C8B99F"
+    readonly property color colMuted: "#A49B8C"
+    readonly property color colAccent: "#A58B65"
+    readonly property color colDim: "#6E6A62"
+
+    visible: open || cerrando
+    color: "transparent"
+
+    anchors {
+        top: true
+        left: true
+        right: true
+        bottom: true
+    }
+
+    exclusionMode: ExclusionMode.Ignore
+    aboveWindows: true
+    focusable: open
+
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.namespace: "quickshell-calendar"
+    WlrLayershell.keyboardFocus: open
+        ? WlrKeyboardFocus.Exclusive
+        : WlrKeyboardFocus.None
+
+    onOpenChanged: {
+        if (open) {
+            cerrarTimer.stop()
+            cerrando = false
+            reiniciar()
+        } else if (!cerrando) {
+            cerrando = true
+            cerrarTimer.restart()
+        }
+    }
+
+    function reiniciar() {
+        var d = new Date()
+        hoyAnio = d.getFullYear()
+        hoyMes = d.getMonth()
+        hoyDia = d.getDate()
+
+        anio = hoyAnio
+        mes = hoyMes
+        selAnio = hoyAnio
+        selMes = hoyMes
+        selDia = hoyDia
+    }
+
+    function cambiarMes(delta) {
+        var d = new Date(anio, mes + delta, 1)
+        anio = d.getFullYear()
+        mes = d.getMonth()
+    }
+
+    function seleccionarDia(dia) {
+        selAnio = anio
+        selMes = mes
+        selDia = dia
+    }
+
+    function volverHoy() {
+        var d = new Date()
+        hoyAnio = d.getFullYear()
+        hoyMes = d.getMonth()
+        hoyDia = d.getDate()
+
+        anio = hoyAnio
+        mes = hoyMes
+        selAnio = hoyAnio
+        selMes = hoyMes
+        selDia = hoyDia
+    }
+
+    function textoSeleccion() {
+        return selDia + " " + mesesCortos[selMes] + " " + selAnio
+    }
+
+    component BotonCalendario: Rectangle {
+        id: boton
+
+        property string texto: ""
+        property real tamanoTexto: Ui.s(11)
+
+        signal clicked()
+
+        Layout.preferredWidth: Math.max(Ui.s(24), etiqueta.implicitWidth + Ui.s(12))
+        Layout.preferredHeight: Ui.s(24)
+        Layout.alignment: Qt.AlignVCenter
+
+        radius: Ui.s(1)
+        color: pointer.containsMouse ? "#2E2C28" : "transparent"
+        border.width: Math.max(1, Ui.s(1))
+        border.color: pointer.containsMouse ? "#A58B65" : "#3A3833"
+
+        Behavior on color {
+            ColorAnimation { duration: 120 }
+        }
+        Behavior on border.color {
+            ColorAnimation { duration: 120 }
+        }
+
+        Text {
+            id: etiqueta
+
+            anchors.centerIn: parent
+            text: boton.texto
+            color: pointer.containsMouse ? "#C8B99F" : "#A49B8C"
+            font.family: "monospace"
+            font.pixelSize: boton.tamanoTexto
+            font.letterSpacing: Ui.f(0.5)
+
+            Behavior on color {
+                ColorAnimation { duration: 120 }
+            }
+        }
+
+        MouseArea {
+            id: pointer
+
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: boton.clicked()
+        }
+    }
+
+    Timer {
+        id: cerrarTimer
+
+        interval: 210
+        repeat: false
+
+        onTriggered: calendario.cerrando = false
+    }
+
+    Item {
+        id: backdrop
+
+        anchors.fill: parent
+        focus: true
+
+        Keys.onEscapePressed: calendario.closeRequested()
+
+        // Clic fuera del panel: cerrar
+        MouseArea {
+            anchors.fill: parent
+            onClicked: calendario.closeRequested()
+        }
+
+        Rectangle {
+            id: card
+
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.topMargin: Ui.s(46)
+            anchors.rightMargin: Ui.s(12)
+
+            width: calendario.anchoPanel
+            height: contenido.implicitHeight + Ui.s(32)
+
+            color: calendario.colBackground
+            radius: Ui.s(2)
+            border.width: Math.max(1, Ui.s(1))
+            border.color: calendario.colLine
+
+            opacity: calendario.open ? 1 : 0
+            scale: calendario.open ? 1 : 0.97
+            transformOrigin: Item.TopRight
+
+            transform: Translate {
+                y: calendario.open ? 0 : -Ui.s(12)
+
+                Behavior on y {
+                    NumberAnimation {
+                        duration: 200
+                        easing.type: Easing.OutCubic
+                    }
+                }
+            }
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: 140
+                }
+            }
+
+            Behavior on scale {
+                NumberAnimation {
+                    duration: 160
+                    easing.type: Easing.OutCubic
+                }
+            }
+
+            // Consumir clics dentro del panel
+            MouseArea {
+                anchors.fill: parent
+            }
+
+            // Trazo de acento superior
+            Rectangle {
+                anchors.top: parent.top
+                anchors.left: parent.left
+
+                width: Ui.s(64)
+                height: Math.max(1, Ui.s(2))
+
+                color: calendario.colAccent
+            }
+
+            ColumnLayout {
+                id: contenido
+
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.leftMargin: Ui.s(16)
+                anchors.rightMargin: Ui.s(16)
+                anchors.topMargin: Ui.s(16)
+
+                spacing: Ui.s(10)
+
+                // Cabecera
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Ui.s(8)
+
+                    Rectangle {
+                        Layout.preferredWidth: Ui.s(3)
+                        Layout.preferredHeight: Ui.s(14)
+                        color: calendario.colAccent
+                    }
+
+                    Text {
+                        text: "CALENDARIO"
+                        color: calendario.colText
+                        font.family: "monospace"
+                        font.pixelSize: Ui.s(11)
+                        font.letterSpacing: Ui.f(1.0)
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                    }
+
+                    Text {
+                        text: "YORHA // ESC"
+                        color: calendario.colDim
+                        font.family: "monospace"
+                        font.pixelSize: Ui.s(9)
+                        font.letterSpacing: Ui.f(1.0)
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Math.max(1, Ui.s(1))
+                    color: calendario.colLine
+                    opacity: 0.6
+                }
+
+                // Navegación de mes
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Ui.s(8)
+
+                    BotonCalendario {
+                        texto: "<"
+                        onClicked: calendario.cambiarMes(-1)
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        text: calendario.meses[calendario.mes] + " " + calendario.anio
+                        color: calendario.colText
+                        font.family: "monospace"
+                        font.pixelSize: Ui.s(12)
+                        font.letterSpacing: Ui.f(1.2)
+                    }
+
+                    BotonCalendario {
+                        texto: ">"
+                        onClicked: calendario.cambiarMes(1)
+                    }
+                }
+
+                // Días de la semana
+                Row {
+                    id: semanaRow
+
+                    Layout.fillWidth: true
+                    spacing: Ui.s(2)
+
+                    Repeater {
+                        model: calendario.diasSemana
+
+                        delegate: Text {
+                            required property string modelData
+
+                            width: calendario.anchoCelda
+                            horizontalAlignment: Text.AlignHCenter
+                            text: modelData
+                            color: calendario.colDim
+                            font.family: "monospace"
+                            font.pixelSize: Ui.s(8)
+                            font.letterSpacing: Ui.f(0.6)
+                        }
+                    }
+                }
+
+                // Días del mes (6 filas x 7 columnas)
+                Grid {
+                    id: diasGrid
+
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Ui.s(178)
+                    columns: 7
+                    spacing: Ui.s(2)
+
+                    Repeater {
+                        model: 42
+
+                        delegate: Rectangle {
+                            id: celdaDia
+
+                            required property int index
+
+                            readonly property int dia: index - calendario.offsetInicio + 1
+                            readonly property bool valido: dia >= 1 && dia <= calendario.diasMes
+                            readonly property bool esHoy: valido
+                                && dia === calendario.hoyDia
+                                && calendario.mes === calendario.hoyMes
+                                && calendario.anio === calendario.hoyAnio
+                            readonly property bool esSeleccionado: valido
+                                && dia === calendario.selDia
+                                && calendario.mes === calendario.selMes
+                                && calendario.anio === calendario.selAnio
+                            readonly property bool esFinDeSemana: index % 7 >= 5
+
+                            width: calendario.anchoCelda
+                            height: Ui.s(28)
+                            radius: Ui.s(1)
+
+                            color: esHoy
+                                ? "#A58B65"
+                                : esSeleccionado
+                                    ? "#2E2C28"
+                                    : (diaPointer.containsMouse && valido
+                                        ? "#2A2926"
+                                        : "transparent")
+
+                            border.width: esSeleccionado && !esHoy
+                                ? Math.max(1, Ui.s(1))
+                                : 0
+                            border.color: "#A58B65"
+
+                            Behavior on color {
+                                ColorAnimation { duration: 120 }
+                            }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: celdaDia.valido ? String(celdaDia.dia) : ""
+                                color: celdaDia.esHoy
+                                    ? "#1C1C1A"
+                                    : celdaDia.esSeleccionado
+                                        || diaPointer.containsMouse
+                                            ? "#C8B99F"
+                                            : celdaDia.esFinDeSemana
+                                                ? "#6E6A62"
+                                                : "#A49B8C"
+                                font.family: "monospace"
+                                font.pixelSize: Ui.s(11)
+
+                                Behavior on color {
+                                    ColorAnimation { duration: 120 }
+                                }
+                            }
+
+                            MouseArea {
+                                id: diaPointer
+
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                enabled: celdaDia.valido
+                                cursorShape: celdaDia.valido
+                                    ? Qt.PointingHandCursor
+                                    : Qt.ArrowCursor
+
+                                onClicked: calendario.seleccionarDia(celdaDia.dia)
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Math.max(1, Ui.s(1))
+                    color: calendario.colLine
+                    opacity: 0.45
+                }
+
+                // Pie: fecha seleccionada y botón HOY
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Ui.s(8)
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: "SELECCIÓN " + calendario.textoSeleccion()
+                        color: calendario.colMuted
+                        font.family: "monospace"
+                        font.pixelSize: Ui.s(9)
+                        font.letterSpacing: Ui.f(0.5)
+                        elide: Text.ElideRight
+                    }
+
+                    BotonCalendario {
+                        texto: "HOY"
+                        tamanoTexto: Ui.s(9)
+                        onClicked: calendario.volverHoy()
+                    }
+                }
+            }
+        }
+    }
+}

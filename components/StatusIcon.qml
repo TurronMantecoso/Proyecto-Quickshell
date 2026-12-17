@@ -1,28 +1,93 @@
 import QtQuick
 import Quickshell
 
-Image {
+Item {
     id: root
 
     property string icono: ""
     property string tooltip: ""
+    property bool clickable: false
+    property bool active: false
 
-    source: Qt.resolvedUrl("../assets/icons/" + icono)
+    signal clicked()
 
-    sourceSize.width: Ui.s(20)
-    sourceSize.height: Ui.s(20)
+    // Caja uniforme de 28x28 para todos los indicadores de la barra
+    readonly property real padding: Ui.s(4)
 
-    width: Ui.s(20)
-    height: Ui.s(20)
+    implicitWidth: Ui.s(20) + padding * 2
+    implicitHeight: Ui.s(20) + padding * 2
+    width: implicitWidth
+    height: implicitHeight
 
-    fillMode: Image.PreserveAspectFit
+    transformOrigin: Item.Center
+    scale: clickable && hoverArea.pressed ? 0.94 : 1.0
+
+    Behavior on scale {
+        NumberAnimation {
+            duration: 90
+            easing.type: Easing.OutCubic
+        }
+    }
+
+    // Fondo de botón (solo visible en modo clickable)
+    Rectangle {
+        id: fondo
+
+        anchors.fill: parent
+        radius: Ui.s(2)
+
+        color: root.active
+            ? "#2E2C28"
+            : (root.clickable && hoverArea.containsMouse ? "#2E2C28" : "transparent")
+
+        border.width: root.clickable ? Math.max(1, Ui.s(1)) : 0
+        border.color: root.active
+            ? "#A58B65"
+            : (root.clickable && hoverArea.containsMouse ? "#A58B65" : "transparent")
+
+        Behavior on color {
+            ColorAnimation { duration: 120 }
+        }
+
+        Behavior on border.color {
+            ColorAnimation { duration: 120 }
+        }
+    }
+
+    Image {
+        anchors.centerIn: parent
+
+        source: root.icono.length > 0
+            ? Qt.resolvedUrl("../assets/icons/" + root.icono)
+            : ""
+
+        sourceSize.width: Ui.s(20)
+        sourceSize.height: Ui.s(20)
+
+        width: Ui.s(20)
+        height: Ui.s(20)
+
+        fillMode: Image.PreserveAspectFit
+
+        scale: root.clickable ? 1.0 : (hoverArea.containsMouse ? 1.08 : 1.0)
+
+        Behavior on scale {
+            NumberAnimation {
+                duration: 120
+                easing.type: Easing.OutCubic
+            }
+        }
+    }
 
     MouseArea {
         id: hoverArea
 
         anchors.fill: parent
         hoverEnabled: true
-        acceptedButtons: Qt.NoButton
+        acceptedButtons: root.clickable ? Qt.LeftButton : Qt.NoButton
+        cursorShape: root.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor
+
+        onClicked: root.clicked()
 
         onEntered: {
             if (root.tooltip.length > 0)

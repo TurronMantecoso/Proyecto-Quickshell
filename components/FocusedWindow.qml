@@ -1,11 +1,28 @@
 import QtQuick
+import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
 
-Row {
+RowLayout {
     id: focusedWindow
 
     spacing: Ui.s(10)
+
+    // Transición suave al cambiar de ventana activa
+    SequentialAnimation {
+        id: animarVentana
+
+        NumberAnimation {
+            target: focusedWindow
+            property: "opacity"
+            from: 0.35
+            to: 1.0
+            duration: 200
+            easing.type: Easing.OutCubic
+        }
+    }
+
+    onVentanaChanged: animarVentana.restart()
 
     property var ventana: Hyprland.activeToplevel
 
@@ -106,10 +123,9 @@ Row {
     }
 
     Image {
-        width: Ui.s(24)
-        height: Ui.s(24)
-
-        anchors.verticalCenter: parent.verticalCenter
+        Layout.preferredWidth: Ui.s(24)
+        Layout.preferredHeight: Ui.s(24)
+        Layout.alignment: Qt.AlignVCenter
 
         visible: focusedWindow.iconoFuente.length > 0
         source: focusedWindow.iconoFuente
@@ -122,10 +138,9 @@ Row {
 
     // Respaldo cuando la aplicación no tiene icono o no hay entrada .desktop
     Rectangle {
-        width: Ui.s(24)
-        height: Ui.s(24)
-
-        anchors.verticalCenter: parent.verticalCenter
+        Layout.preferredWidth: Ui.s(24)
+        Layout.preferredHeight: Ui.s(24)
+        Layout.alignment: Qt.AlignVCenter
 
         visible: focusedWindow.iconoFuente.length === 0 && focusedWindow.tieneVentana
         color: "transparent"
@@ -144,12 +159,13 @@ Row {
         }
     }
 
-    Column {
-        anchors.verticalCenter: parent.verticalCenter
+    ColumnLayout {
+        Layout.fillWidth: true
+        Layout.alignment: Qt.AlignVCenter
         spacing: Ui.s(3)
 
         Text {
-            width: Ui.s(260)
+            Layout.fillWidth: true
 
             text: focusedWindow.titulo
             color: "#C8B99F"
@@ -160,13 +176,16 @@ Row {
         }
 
         Text {
-            text: focusedWindow.nombreAplicacion
+            Layout.fillWidth: true
+
+            text: focusedWindow.nombreAplicacion.toUpperCase()
             color: "#A49B8C"
-            font.pixelSize: Ui.s(11)
+            font.family: "monospace"
+            font.pixelSize: Ui.s(10)
+            font.letterSpacing: Ui.f(0.6)
 
             elide: Text.ElideRight
             wrapMode: Text.NoWrap
-            width: Ui.s(260)
         }
     }
 }

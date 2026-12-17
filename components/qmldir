@@ -6,5 +6,10 @@ Clock 1.0 Clock.qml
 Cpu 1.0 Cpu.qml
 FocusedWindow 1.0 FocusedWindow.qml
 NetworkStatus 1.0 NetworkStatus.qml
+NotificationService 1.0 NotificationService.qml
+Sparkline 1.0 Sparkline.qml
 StatusIcon 1.0 StatusIcon.qml
+TrayMenu 1.0 TrayMenu.qml
+TrayMenuPanel 1.0 TrayMenuPanel.qml
+TraySubmenu 1.0 TraySubmenu.qml
 Workspace 1.0 Workspace.qml

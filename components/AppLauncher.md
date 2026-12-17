@@ -15,26 +15,23 @@ Lanzador de aplicaciones estilo YoRHa / NieR:Automata integrado en Quickshell. M
 
 ## Uso
 
-1. **Abrir/Cerrar**: haz clic en el botón de rejilla 2x2 de la barra superior.
+1. **Abrir/Cerrar**: usa `SUPER + R` (bind configurado en Hyprland) o `qs ipc call launcher toggle`.
 2. **Buscar**: escribe directamente al abrir; el campo recibe el foco automáticamente.
 3. **Navegar**: usa `↑ ↓ ← →` para mover la selección.
 4. **Abrir**: `Enter` o clic sobre la aplicación.
 5. **Cerrar**: `Esc` o clic fuera del panel.
 
-## Atajo global (opcional)
+## Atajo global e IPC
 
-El componente registra un `GlobalShortcut` con identificador `quickshell:launcher`. Para activarlo desde Hyprland, añade el bind en tu configuración:
+En `shell.qml` hay un `IpcHandler` con objetivo `launcher`:
 
-```lua
--- Nueva sintaxis Lua de Hyprland
-hl.bind(mainMod .. " + L", hl.dsp.global("quickshell:launcher"))
+```bash
+qs ipc call launcher toggle
+qs ipc call launcher open
+qs ipc call launcher close
 ```
 
-En sintaxis clásica (`hyprland.conf`):
-
-```ini
-bind = SUPER, L, global, quickshell:launcher
-```
+En Hyprland se invoca con `hl.bind(mainMod .. " + R", hl.dsp.exec_cmd("qs ipc call launcher toggle"))`. También existe un `GlobalShortcut` con identificador `quickshell:launcher` si prefieres usar `global`.
 
 ## Detalles de implementación
 

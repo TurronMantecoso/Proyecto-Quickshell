@@ -18,7 +18,7 @@ PanelWindow {
     }
 
     Component.onCompleted: {
-        console.log("Salida lista:", fuenteAudio?.salida?.ready)
+        //console.log("Salida lista:", fuenteAudio?.salida?.ready)
     }
 
     aboveWindows: true
