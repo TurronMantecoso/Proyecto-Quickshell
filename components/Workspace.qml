@@ -38,6 +38,7 @@ Rectangle {
                 ? "#C8B99F"
                 : "#A49B8C"
 
+        font.family: Ui.fuente
         font.pixelSize: Ui.s(Qt.application.font.pixelSize > 0 ? Qt.application.font.pixelSize : 12)
 
         Behavior on color {

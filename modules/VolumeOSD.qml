@@ -137,7 +137,7 @@ PanelWindow {
 
                 color: "#C8B99F"
                 font.pixelSize: Ui.s(13)
-                font.family: "monospace"
+                font.family: Ui.fuente
             }
         }
     }

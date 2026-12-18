@@ -148,17 +148,18 @@ PanelWindow {
                 text: Math.round(osd.nivel * 100) + "%"
                 color: "#C8B99F"
                 font.pixelSize: Ui.s(13)
-                font.family: "monospace"
+                font.family: Ui.fuente
             }
         }
     }
 
-    // Vigila el brillo sin depender de utilidades externas
+    // Vigila el brillo (/sys/class/backlight o estado de brightness-step en escritorio)
     Process {
         id: lectorBrillo
 
         command: [
             "sh", "-c",
+            "state=\"${XDG_STATE_HOME:-$HOME/.local/state}/quickshell/brightness\"; " +
             "while true; do " +
             "d=''; " +
             "for c in /sys/class/backlight/*; do " +
@@ -168,6 +169,10 @@ PanelWindow {
             "b=$(cat \"$d/brightness\" 2>/dev/null); " +
             "m=$(cat \"$d/max_brightness\" 2>/dev/null); " +
             "echo \"${b:-0} ${m:-0}\"; " +
+            "elif [ -n \"${HYPRLAND_INSTANCE_SIGNATURE:-}\" ]; then " +
+            "b=$(cat \"$state\" 2>/dev/null); " +
+            "case \"$b\" in ''|*[!0-9]*) b=100 ;; esac; " +
+            "echo \"$b 100\"; " +
             "fi; sleep 0.3; done"
         ]
 

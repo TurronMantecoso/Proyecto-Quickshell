@@ -293,7 +293,7 @@ PanelWindow {
                     Text {
                         text: "PORTAPAPELES // HISTORIAL"
                         color: portapapeles.colText
-                        font.family: "monospace"
+                        font.family: Ui.fuente
                         font.pixelSize: Ui.s(11)
                         font.letterSpacing: Ui.f(1.0)
                     }
@@ -305,7 +305,7 @@ PanelWindow {
                     Text {
                         text: "YORHA // ESC"
                         color: portapapeles.colDim
-                        font.family: "monospace"
+                        font.family: Ui.fuente
                         font.pixelSize: Ui.s(9)
                         font.letterSpacing: Ui.f(1.0)
                     }
@@ -343,7 +343,7 @@ PanelWindow {
                         Text {
                             text: "›"
                             color: portapapeles.colAccent
-                            font.family: "monospace"
+                            font.family: Ui.fuente
                             font.pixelSize: Ui.s(12)
                             font.bold: true
                         }
@@ -356,7 +356,7 @@ PanelWindow {
                             color: portapapeles.colText
                             selectionColor: portapapeles.colAccent
                             selectedTextColor: portapapeles.colBackground
-                            font.family: "monospace"
+                            font.family: Ui.fuente
                             font.pixelSize: Ui.s(10)
                             font.letterSpacing: Ui.f(0.5)
                             clip: true
@@ -367,7 +367,7 @@ PanelWindow {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: "BUSCAR EN EL HISTORIAL…"
                                 color: portapapeles.colDim
-                                font.family: "monospace"
+                                font.family: Ui.fuente
                                 font.pixelSize: Ui.s(10)
                                 font.letterSpacing: Ui.f(0.5)
                             }
@@ -410,7 +410,7 @@ PanelWindow {
                             text: portapapeles.filtradas.length + " / "
                                 + portapapeles.entradas.length
                             color: portapapeles.colDim
-                            font.family: "monospace"
+                            font.family: Ui.fuente
                             font.pixelSize: Ui.s(8)
                             font.letterSpacing: Ui.f(0.5)
                         }
@@ -489,7 +489,7 @@ PanelWindow {
                                 color: fila.seleccionada
                                     ? portapapeles.colAccent
                                     : portapapeles.colDim
-                                font.family: "monospace"
+                                font.family: Ui.fuente
                                 font.pixelSize: Ui.s(8)
                                 font.letterSpacing: Ui.f(0.5)
                             }
@@ -501,7 +501,7 @@ PanelWindow {
                                 color: fila.seleccionada
                                     ? portapapeles.colText
                                     : portapapeles.colMuted
-                                font.family: "monospace"
+                                font.family: Ui.fuente
                                 font.pixelSize: Ui.s(10)
                                 font.letterSpacing: Ui.f(0.4)
                                 elide: Text.ElideRight
@@ -521,7 +521,7 @@ PanelWindow {
                                     anchors.centerIn: parent
                                     text: "IMG"
                                     color: portapapeles.colAccent
-                                    font.family: "monospace"
+                                    font.family: Ui.fuente
                                     font.pixelSize: Ui.s(7)
                                     font.letterSpacing: Ui.f(0.5)
                                 }
@@ -549,7 +549,7 @@ PanelWindow {
                             ? "HISTORIAL VACÍO"
                             : "SIN COINCIDENCIAS"
                         color: portapapeles.colDim
-                        font.family: "monospace"
+                        font.family: Ui.fuente
                         font.pixelSize: Ui.s(9)
                         font.letterSpacing: Ui.f(0.8)
                     }
@@ -571,7 +571,7 @@ PanelWindow {
                         Layout.fillWidth: true
                         text: "↑↓ NAVEGAR · ENTER COPIAR · CTRL+SUPR BORRAR"
                         color: portapapeles.colDim
-                        font.family: "monospace"
+                        font.family: Ui.fuente
                         font.pixelSize: Ui.s(8)
                         font.letterSpacing: Ui.f(0.5)
                         elide: Text.ElideRight
@@ -580,7 +580,7 @@ PanelWindow {
                     Text {
                         text: portapapeles.entradas.length + " ELEMENTOS"
                         color: portapapeles.colDim
-                        font.family: "monospace"
+                        font.family: Ui.fuente
                         font.pixelSize: Ui.s(8)
                         font.letterSpacing: Ui.f(0.6)
                     }

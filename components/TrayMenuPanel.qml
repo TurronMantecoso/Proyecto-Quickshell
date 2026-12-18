@@ -56,7 +56,7 @@ Rectangle {
     FontMetrics {
         id: fuente
 
-        font.family: "monospace"
+        font.family: Ui.fuente
         font.pixelSize: Ui.s(10)
     }
 
@@ -302,7 +302,7 @@ Rectangle {
                                 : ((filaMouse.containsMouse || entrada.submenuAbierto)
                                     ? panelRaiz.colText
                                     : panelRaiz.colMuted)
-                            font.family: "monospace"
+                            font.family: Ui.fuente
                             font.pixelSize: Ui.s(10)
                             font.letterSpacing: Ui.f(0.6)
                             elide: Text.ElideRight
@@ -318,7 +318,7 @@ Rectangle {
                             Layout.alignment: Qt.AlignVCenter
                             text: panelRaiz.textoAtajo(entrada.modelData.text)
                             color: panelRaiz.colDim
-                            font.family: "monospace"
+                            font.family: Ui.fuente
                             font.pixelSize: Ui.s(8)
                             font.letterSpacing: Ui.f(0.4)
                         }
@@ -331,7 +331,7 @@ Rectangle {
                             color: entrada.submenuAbierto && entrada.habilitado
                                 ? panelRaiz.colAccent
                                 : panelRaiz.colDim
-                            font.family: "monospace"
+                            font.family: Ui.fuente
                             font.pixelSize: Ui.s(13)
                             font.bold: true
                         }

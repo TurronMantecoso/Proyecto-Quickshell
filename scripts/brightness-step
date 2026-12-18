@@ -1,8 +1,10 @@
 #!/bin/sh
-# Ajusta el brillo de la retroiluminación usando systemd-logind.
-# Uso: brightness-step up | down | set <porcentaje>
+# Ajusta el brillo usando backlight del kernel (portátiles) o, en monitores
+# externos bajo Hyprland, mediante hyprsunset / decoration:screen_shader.
+# Uso: brightness-step get | up | down | set <porcentaje> | restore
 
 paso=5
+min_pct=10
 
 device_dir=""
 for d in /sys/class/backlight/*; do
@@ -11,41 +13,147 @@ for d in /sys/class/backlight/*; do
     break
 done
 
-[ -n "$device_dir" ] || exit 0
+# ----------------------------------------------------------------------
+# Modo 1: backlight del kernel (/sys/class/backlight)
+# ----------------------------------------------------------------------
+if [ -n "$device_dir" ]; then
+    name=${device_dir##*/}
+    current=$(cat "$device_dir/brightness" 2>/dev/null) || exit 0
+    max=$(cat "$device_dir/max_brightness" 2>/dev/null) || exit 0
 
-name=${device_dir##*/}
-current=$(cat "$device_dir/brightness" 2>/dev/null) || exit 0
-max=$(cat "$device_dir/max_brightness" 2>/dev/null) || exit 0
+    case "$current" in ''|*[!0-9]*) exit 0 ;; esac
+    case "$max" in ''|*[!0-9]*) exit 0 ;; esac
+    [ "$max" -gt 0 ] || exit 0
 
-case "$current" in ''|*[!0-9]*) exit 0 ;; esac
-case "$max" in ''|*[!0-9]*) exit 0 ;; esac
-[ "$max" -gt 0 ] || exit 0
+    if [ "${1:-}" = "get" ]; then
+        printf '%s %s\n' "$current" "$max"
+        exit 0
+    fi
 
-delta=$(( (max * paso + 50) / 100 ))
-[ "$delta" -lt 1 ] && delta=1
+    delta=$(( (max * paso + 50) / 100 ))
+    [ "$delta" -lt 1 ] && delta=1
 
-case "$1" in
+    case "${1:-}" in
+        up)
+            target=$(( current + delta ))
+            ;;
+        down)
+            target=$(( current - delta ))
+            ;;
+        set)
+            pct=${2:-}
+            case "$pct" in ''|*[!0-9]*) exit 0 ;; esac
+            [ "$pct" -gt 100 ] && pct=100
+            target=$(( (max * pct + 50) / 100 ))
+            ;;
+        restore)
+            exit 0
+            ;;
+        *)
+            exit 1
+            ;;
+    esac
+
+    # No permitir brillo 0 absoluto (pantalla completamente negra)
+    [ "$target" -lt 1 ] && target=1
+    [ "$target" -gt "$max" ] && target=$max
+
+    busctl call org.freedesktop.login1 /org/freedesktop/login1/session/auto \
+        org.freedesktop.login1.Session SetBrightness "ssu" "backlight" "$name" "$target" \
+        >/dev/null 2>&1
+    exit $?
+fi
+
+# ----------------------------------------------------------------------
+# Modo 2: monitores externos en Hyprland (hyprsunset o screen_shader)
+# ----------------------------------------------------------------------
+[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1 || exit 0
+
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/quickshell"
+state_file="$state_dir/brightness"
+mkdir -p "$state_dir"
+
+current=100
+if [ -r "$state_file" ]; then
+    raw=$(cat "$state_file" 2>/dev/null)
+    case "$raw" in
+        ''|*[!0-9]*) current=100 ;;
+        *) current=$raw ;;
+    esac
+fi
+[ "$current" -lt "$min_pct" ] && current=$min_pct
+[ "$current" -gt 100 ] && current=100
+
+if [ "${1:-}" = "get" ]; then
+    printf '%s 100\n' "$current"
+    exit 0
+fi
+
+case "${1:-}" in
     up)
-        target=$(( current + delta ))
+        target=$(( current + paso ))
         ;;
     down)
-        target=$(( current - delta ))
+        target=$(( current - paso ))
         ;;
     set)
-        pct=$2
+        pct=${2:-}
         case "$pct" in ''|*[!0-9]*) exit 0 ;; esac
-        [ "$pct" -gt 100 ] && pct=100
-        target=$(( (max * pct + 50) / 100 ))
+        target=$pct
+        ;;
+    restore)
+        target=$current
         ;;
     *)
         exit 1
         ;;
 esac
 
-# No permitir brillo 0 absoluto (pantalla completamente negra)
-[ "$target" -lt 1 ] && target=1
-[ "$target" -gt "$max" ] && target=$max
+[ "$target" -lt "$min_pct" ] && target=$min_pct
+[ "$target" -gt 100 ] && target=100
 
-busctl call org.freedesktop.login1 /org/freedesktop/login1/session/auto \
-    org.freedesktop.login1.Session SetBrightness "ssu" "backlight" "$name" "$target" \
-    >/dev/null 2>&1
+printf '%s\n' "$target" > "$state_file.tmp" && mv -f "$state_file.tmp" "$state_file"
+
+# Preferir hyprsunset si el demonio está activo
+if hyprctl hyprsunset gamma "$target" >/dev/null 2>&1; then
+    exit 0
+fi
+
+set_screen_shader() {
+    shader_path="$1"
+    out=$(hyprctl eval "hl.config({ decoration = { screen_shader = \"$shader_path\" } })" 2>/dev/null)
+    if [ "$out" != "ok" ]; then
+        if [ -z "$shader_path" ]; then
+            hyprctl keyword decoration:screen_shader "[[EMPTY]]" >/dev/null 2>&1 || true
+        else
+            hyprctl keyword decoration:screen_shader "$shader_path" >/dev/null 2>&1 || true
+        fi
+    fi
+}
+
+if [ "$target" -ge 100 ]; then
+    set_screen_shader ""
+    rm -f "$state_dir"/brightness_*.frag
+    exit 0
+fi
+
+factor=$(awk -v p="$target" 'BEGIN { printf "%.2f", p / 100.0 }')
+shader_file="$state_dir/brightness_${target}.frag"
+cat > "$shader_file" <<EOF
+#version 300 es
+
+precision highp float;
+in vec2 v_texcoord;
+uniform sampler2D tex;
+
+layout(location = 0) out vec4 fragColor;
+void main() {
+    vec4 pix = texture(tex, v_texcoord);
+    fragColor = vec4(pix.rgb * $factor, pix.a);
+}
+EOF
+
+set_screen_shader "$shader_file"
+for old in "$state_dir"/brightness_*.frag; do
+    [ -e "$old" ] && [ "$old" != "$shader_file" ] && rm -f "$old"
+done

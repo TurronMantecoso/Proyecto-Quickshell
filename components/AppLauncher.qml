@@ -51,6 +51,11 @@ Rectangle {
             if (name.length === 0)
                 continue
 
+            // Descartar entradas cuyo icono declarado no resuelve (p. ej. .desktop
+            // de WineZGUI que apuntan a PNG ya inexistentes en el prefix)
+            if (entry.icon && root.iconSource(entry) === "")
+                continue
+
             if (q.length === 0) {
                 out.push(entry)
                 continue
@@ -94,11 +99,30 @@ Rectangle {
         searchInput.forceActiveFocus()
     }
 
+    function steamAppId(entry) {
+        if (!entry)
+            return ""
+        var texto = String(entry.execString || "")
+        var m = texto.match(/(?:rungameid\/|applaunch\s+)(\d+)/i)
+        return m ? m[1] : ""
+    }
+
     function iconSource(entry) {
         if (!entry || !entry.icon)
             return ""
-        if (entry.icon.charAt(0) === "/")
-            return "file://" + entry.icon
+
+        // Si el .desktop pide el icono genérico de Steam (p. ej. Project Zomboid),
+        // usar el icono específico del juego si existe en el tema
+        if (String(entry.icon).toLowerCase() === "steam") {
+            var appId = steamAppId(entry)
+            if (appId.length > 0) {
+                var steamIcon = Quickshell.iconPath("steam_icon_" + appId, true)
+                if (steamIcon.length > 0)
+                    return steamIcon
+            }
+        }
+
+        // Resuelve nombres del tema y rutas absolutas; devuelve "" si no existe
         return Quickshell.iconPath(entry.icon, true)
     }
 
@@ -185,7 +209,7 @@ Rectangle {
             width: parent.width - counter.width
             text: "APLICACIONES // SISTEMA"
             color: colAccent
-            font.family: "monospace"
+            font.family: Ui.fuente
             font.pixelSize: Ui.s(11)
             font.letterSpacing: Ui.f(1.2)
         }
@@ -194,7 +218,7 @@ Rectangle {
             id: counter
             text: root.filteredApps.length + " / " + root.entries.length
             color: colDim
-            font.family: "monospace"
+            font.family: Ui.fuente
             font.pixelSize: Ui.s(10)
             font.letterSpacing: Ui.f(1.0)
         }
@@ -256,7 +280,7 @@ Rectangle {
             color: colText
             selectionColor: colAccent
             selectedTextColor: "#171717"
-            font.family: "monospace"
+            font.family: Ui.fuente
             font.pixelSize: Ui.s(14)
             clip: true
             selectByMouse: true
@@ -300,7 +324,7 @@ Rectangle {
             visible: root.query.length === 0
             text: "Buscar aplicaciones..."
             color: colDim
-            font.family: "monospace"
+            font.family: Ui.fuente
             font.pixelSize: Ui.s(13)
         }
     }
@@ -395,7 +419,7 @@ Rectangle {
                                 anchors.centerIn: parent
                                 text: root.initials(cell.entry.name)
                                 color: cell.selected ? root.colText : root.colMuted
-                                font.family: "monospace"
+                                font.family: Ui.fuente
                                 font.pixelSize: Ui.s(13)
                                 font.letterSpacing: Ui.f(1)
                             }
@@ -407,6 +431,7 @@ Rectangle {
                         horizontalAlignment: Text.AlignHCenter
                         text: cell.entry.name
                         color: cell.selected ? root.colText : root.colMuted
+                        font.family: Ui.fuente
                         font.pixelSize: Ui.s(11)
                         elide: Text.ElideRight
                         maximumLineCount: 1
@@ -439,7 +464,7 @@ Rectangle {
         visible: root.filteredApps.length === 0
         text: "SIN RESULTADOS"
         color: colDim
-        font.family: "monospace"
+        font.family: Ui.fuente
         font.pixelSize: Ui.s(12)
         font.letterSpacing: Ui.f(1.5)
     }
@@ -468,7 +493,7 @@ Rectangle {
             anchors.bottom: parent.bottom
             text: "ESC CERRAR   ↑↓←→ NAVEGAR   ENTER ABRIR"
             color: colDim
-            font.family: "monospace"
+            font.family: Ui.fuente
             font.pixelSize: Ui.s(9)
             font.letterSpacing: Ui.f(1.0)
         }

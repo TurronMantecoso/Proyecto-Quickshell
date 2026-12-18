@@ -33,7 +33,7 @@ seleccionar_region() {
         -s '#a58b6533' \
         -B '#232321cc' \
         -w 2 \
-        -F monospace \
+        -F "Departure Mono" \
         -d 2>/dev/null
 }
 

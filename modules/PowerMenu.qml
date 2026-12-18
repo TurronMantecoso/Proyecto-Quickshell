@@ -189,7 +189,7 @@ PanelWindow {
             anchors.topMargin: Ui.s(46)
             anchors.leftMargin: Ui.s(12)
 
-            width: Math.min(Ui.s(260), parent.width - Ui.s(24))
+            width: Math.min(Ui.s(310), parent.width - Ui.s(24))
             height: contenido.implicitHeight + Ui.s(32)
 
             color: menu.colBackground
@@ -265,7 +265,7 @@ PanelWindow {
                     Text {
                         text: "ENERGÍA // SISTEMA"
                         color: menu.colText
-                        font.family: "monospace"
+                        font.family: Ui.fuente
                         font.pixelSize: Ui.s(11)
                         font.letterSpacing: Ui.f(1.0)
                     }
@@ -277,7 +277,7 @@ PanelWindow {
                     Text {
                         text: "YORHA // ESC"
                         color: menu.colDim
-                        font.family: "monospace"
+                        font.family: Ui.fuente
                         font.pixelSize: Ui.s(9)
                         font.letterSpacing: Ui.f(1.0)
                     }
@@ -361,7 +361,7 @@ PanelWindow {
                                     color: fila.esSeleccionada
                                         ? menu.colAccent
                                         : menu.colDim
-                                    font.family: "monospace"
+                                    font.family: Ui.fuente
                                     font.pixelSize: Ui.s(8)
                                     font.letterSpacing: Ui.f(0.5)
                                 }
@@ -380,7 +380,7 @@ PanelWindow {
                                             : (fila.esSeleccionada
                                                 ? menu.colText
                                                 : menu.colMuted)
-                                        font.family: "monospace"
+                                        font.family: Ui.fuente
                                         font.pixelSize: Ui.s(10)
                                         font.letterSpacing: Ui.f(0.8)
                                         elide: Text.ElideRight
@@ -392,7 +392,7 @@ PanelWindow {
                                             ? "PULSA DE NUEVO PARA CONFIRMAR"
                                             : fila.modelData.descripcion
                                         color: menu.colDim
-                                        font.family: "monospace"
+                                        font.family: Ui.fuente
                                         font.pixelSize: Ui.s(7)
                                         font.letterSpacing: Ui.f(0.6)
                                         elide: Text.ElideRight
@@ -425,7 +425,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     text: "↑↓ SELECCIÓN · ENTER EJECUTAR"
                     color: menu.colDim
-                    font.family: "monospace"
+                    font.family: Ui.fuente
                     font.pixelSize: Ui.s(8)
                     font.letterSpacing: Ui.f(0.6)
                 }

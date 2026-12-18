@@ -107,7 +107,7 @@ PanelWindow {
 
         command: [
             "sh", "-c",
-            "for d in /sys/class/backlight/*; do if [ -r \"$d/brightness\" ] && [ -r \"$d/max_brightness\" ]; then cat \"$d/brightness\"; cat \"$d/max_brightness\"; break; fi; done"
+            "$HOME/.config/quickshell/scripts/brightness-step get"
         ]
 
         stdout: StdioCollector {
@@ -573,7 +573,7 @@ PanelWindow {
                                         : "AJUSTES RÁPIDOS // SISTEMA"
                             color: panel.colText
                             elide: Text.ElideRight
-                            font.family: "monospace"
+                            font.family: Ui.fuente
                             font.pixelSize: Ui.s(11)
                             font.letterSpacing: Ui.f(1.0)
                         }
@@ -581,7 +581,7 @@ PanelWindow {
                         Text {
                             text: "YORHA // ESC"
                             color: panel.colDim
-                            font.family: "monospace"
+                            font.family: Ui.fuente
                             font.pixelSize: Ui.s(9)
                             font.letterSpacing: Ui.f(1.0)
                         }
@@ -605,7 +605,7 @@ PanelWindow {
                         Text {
                             text: "01 // AUDIO"
                             color: panel.colAccent
-                            font.family: "monospace"
+                            font.family: Ui.fuente
                             font.pixelSize: Ui.s(8)
                             font.letterSpacing: Ui.f(1.0)
                         }
@@ -686,7 +686,7 @@ PanelWindow {
                             Text {
                                 text: "SALIDA"
                                 color: panel.colDim
-                                font.family: "monospace"
+                                font.family: Ui.fuente
                                 font.pixelSize: Ui.s(8)
                                 font.letterSpacing: Ui.f(0.8)
                             }
@@ -700,7 +700,7 @@ PanelWindow {
                                         : "SIN SALIDA")
                                 color: panel.colMuted
                                 elide: Text.ElideRight
-                                font.family: "monospace"
+                                font.family: Ui.fuente
                                 font.pixelSize: Ui.s(8)
                                 font.letterSpacing: Ui.f(0.8)
                             }
@@ -708,7 +708,7 @@ PanelWindow {
                             Text {
                                 text: panel.mostrarSalidas ? "▴" : "▾"
                                 color: panel.colAccent
-                                font.family: "monospace"
+                                font.family: Ui.fuente
                                 font.pixelSize: Ui.s(10)
                             }
                         }
@@ -770,7 +770,7 @@ PanelWindow {
                                         color: panel.salida === modelData
                                             ? panel.colText : panel.colMuted
                                         elide: Text.ElideRight
-                                        font.family: "monospace"
+                                        font.family: Ui.fuente
                                         font.pixelSize: Ui.s(9)
                                         font.letterSpacing: Ui.f(0.6)
                                     }
@@ -802,7 +802,7 @@ PanelWindow {
                         Text {
                             text: "02 // RED"
                             color: panel.colAccent
-                            font.family: "monospace"
+                            font.family: Ui.fuente
                             font.pixelSize: Ui.s(8)
                             font.letterSpacing: Ui.f(1.0)
                         }
@@ -818,7 +818,7 @@ PanelWindow {
                             color: panel.colDim
                             elide: Text.ElideRight
                             Layout.maximumWidth: Ui.s(190)
-                            font.family: "monospace"
+                            font.family: Ui.fuente
                             font.pixelSize: Ui.s(8)
                             font.letterSpacing: Ui.f(0.6)
                         }
@@ -900,7 +900,7 @@ PanelWindow {
                                         text: modelData.name || "RED OCULTA"
                                         color: filaRed.esConectada ? panel.colText : panel.colMuted
                                         elide: Text.ElideRight
-                                        font.family: "monospace"
+                                        font.family: Ui.fuente
                                         font.pixelSize: Ui.s(9)
                                         font.letterSpacing: Ui.f(0.6)
                                     }
@@ -919,7 +919,7 @@ PanelWindow {
                                                     + "%" + (filaRed.esSegura ? " · SEC" : ""))
                                         color: filaRed.esConectada || filaRed.conectando
                                             ? panel.colAccent : panel.colDim
-                                        font.family: "monospace"
+                                        font.family: Ui.fuente
                                         font.pixelSize: Ui.s(8)
                                         font.letterSpacing: Ui.f(0.6)
                                     }
@@ -942,7 +942,7 @@ PanelWindow {
                         Layout.fillWidth: true
                         text: "BUSCANDO REDES…"
                         color: panel.colDim
-                        font.family: "monospace"
+                        font.family: Ui.fuente
                         font.pixelSize: Ui.s(8)
                         font.letterSpacing: Ui.f(0.8)
                     }
@@ -966,7 +966,7 @@ PanelWindow {
                             Text {
                                 text: "CLAVE"
                                 color: panel.colDim
-                                font.family: "monospace"
+                                font.family: Ui.fuente
                                 font.pixelSize: Ui.s(8)
                                 font.letterSpacing: Ui.f(0.8)
                             }
@@ -984,7 +984,7 @@ PanelWindow {
                                 selectionColor: panel.colAccent
                                 selectedTextColor: "#1C1C1A"
                                 clip: true
-                                font.family: "monospace"
+                                font.family: Ui.fuente
                                 font.pixelSize: Ui.s(9)
                                 font.letterSpacing: Ui.f(0.8)
 
@@ -1011,7 +1011,7 @@ PanelWindow {
                                     anchors.centerIn: parent
                                     text: "CONECTAR"
                                     color: panel.colText
-                                    font.family: "monospace"
+                                    font.family: Ui.fuente
                                     font.pixelSize: Ui.s(8)
                                     font.letterSpacing: Ui.f(0.8)
                                 }
@@ -1036,7 +1036,7 @@ PanelWindow {
                                     anchors.centerIn: parent
                                     text: "×"
                                     color: panel.colMuted
-                                    font.family: "monospace"
+                                    font.family: Ui.fuente
                                     font.pixelSize: Ui.s(12)
                                 }
 
@@ -1058,7 +1058,7 @@ PanelWindow {
                         text: panel.mensajeRed
                         color: panel.colMuted
                         elide: Text.ElideRight
-                        font.family: "monospace"
+                        font.family: Ui.fuente
                         font.pixelSize: Ui.s(8)
                         font.letterSpacing: Ui.f(0.8)
                     }
@@ -1069,7 +1069,7 @@ PanelWindow {
                         text: panel.errorRed
                         color: panel.colWarning
                         elide: Text.ElideRight
-                        font.family: "monospace"
+                        font.family: Ui.fuente
                         font.pixelSize: Ui.s(8)
                         font.letterSpacing: Ui.f(0.8)
                     }
@@ -1085,7 +1085,7 @@ PanelWindow {
                         Text {
                             text: "03 // BLUETOOTH"
                             color: panel.colAccent
-                            font.family: "monospace"
+                            font.family: Ui.fuente
                             font.pixelSize: Ui.s(8)
                             font.letterSpacing: Ui.f(1.0)
                         }
@@ -1155,7 +1155,7 @@ PanelWindow {
                                     text: modelData.name || "DISPOSITIVO"
                                     color: modelData.connected ? panel.colText : panel.colMuted
                                     elide: Text.ElideRight
-                                    font.family: "monospace"
+                                    font.family: Ui.fuente
                                     font.pixelSize: Ui.s(9)
                                     font.letterSpacing: Ui.f(0.6)
                                 }
@@ -1177,7 +1177,7 @@ PanelWindow {
                                         return (modelData.connected ? "CONECTADO" : "CONECTAR") + extra
                                     }
                                     color: modelData.connected ? panel.colAccent : panel.colDim
-                                    font.family: "monospace"
+                                    font.family: Ui.fuente
                                     font.pixelSize: Ui.s(8)
                                     font.letterSpacing: Ui.f(0.6)
                                 }
@@ -1210,7 +1210,7 @@ PanelWindow {
                         Text {
                             text: "04 // SISTEMA"
                             color: panel.colAccent
-                            font.family: "monospace"
+                            font.family: Ui.fuente
                             font.pixelSize: Ui.s(8)
                             font.letterSpacing: Ui.f(1.0)
                         }
@@ -1222,9 +1222,9 @@ PanelWindow {
                         }
                     }
 
-                    // Tarjeta de batería destacada
+                    // Tarjeta de batería destacada (oculta en equipos sin batería)
                     Rectangle {
-                        visible: panel.verSistema
+                        visible: panel.verSistema && panel.bateria !== null
                         Layout.fillWidth: true
                         Layout.preferredHeight: visible ? Ui.s(78) : 0
                         color: panel.colPanel
@@ -1255,7 +1255,7 @@ PanelWindow {
                                     Text {
                                         text: "BATERÍA"
                                         color: panel.colDim
-                                        font.family: "monospace"
+                                        font.family: Ui.fuente
                                         font.pixelSize: Ui.s(8)
                                         font.letterSpacing: Ui.f(1.0)
                                     }
@@ -1272,7 +1272,7 @@ PanelWindow {
                                                 && panel.bateria.percentage <= 0.2
                                                 ? panel.colWarning
                                                 : panel.colMuted)
-                                        font.family: "monospace"
+                                        font.family: Ui.fuente
                                         font.pixelSize: Ui.s(10)
                                         font.letterSpacing: Ui.f(0.8)
                                     }
@@ -1288,7 +1288,7 @@ PanelWindow {
                                         && !panel.bateriaCargando
                                         ? panel.colWarning
                                         : panel.colText
-                                    font.family: "monospace"
+                                    font.family: Ui.fuente
                                     font.pixelSize: Ui.s(26)
                                     font.letterSpacing: Ui.f(1.0)
                                 }
@@ -1298,7 +1298,7 @@ PanelWindow {
                                     Layout.bottomMargin: Ui.s(4)
                                     text: "%"
                                     color: panel.colAccent
-                                    font.family: "monospace"
+                                    font.family: Ui.fuente
                                     font.pixelSize: Ui.s(11)
                                 }
                             }
@@ -1342,7 +1342,7 @@ PanelWindow {
 
                     // Perfil de energía
                     RowLayout {
-                        visible: panel.verSistema
+                        visible: panel.verSistema && panel.perfilDisponible
                         Layout.fillWidth: true
                         spacing: Ui.s(8)
 
@@ -1350,7 +1350,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             text: "PERFIL DE ENERGÍA"
                             color: panel.colDim
-                            font.family: "monospace"
+                            font.family: Ui.fuente
                             font.pixelSize: Ui.s(8)
                             font.letterSpacing: Ui.f(0.8)
                         }
@@ -1382,7 +1382,7 @@ PanelWindow {
                                         anchors.centerIn: parent
                                         text: modelData.etiqueta
                                         color: activo ? panel.colText : panel.colDim
-                                        font.family: "monospace"
+                                        font.family: Ui.fuente
                                         font.pixelSize: Ui.s(8)
                                         font.letterSpacing: Ui.f(0.5)
                                     }
@@ -1423,7 +1423,7 @@ PanelWindow {
                                 anchors.centerIn: parent
                                 text: "BLOQUEAR"
                                 color: panel.colMuted
-                                font.family: "monospace"
+                                font.family: Ui.fuente
                                 font.pixelSize: Ui.s(9)
                                 font.letterSpacing: Ui.f(0.8)
                             }
@@ -1458,7 +1458,7 @@ PanelWindow {
                                 anchors.centerIn: parent
                                 text: "ENERGÍA"
                                 color: panel.colText
-                                font.family: "monospace"
+                                font.family: Ui.fuente
                                 font.pixelSize: Ui.s(9)
                                 font.letterSpacing: Ui.f(0.8)
                             }
@@ -1478,7 +1478,7 @@ PanelWindow {
                         Layout.fillWidth: true
                         text: "CLIC EN UN INDICADOR · SUPER + A // PANEL COMPLETO"
                         color: panel.colDim
-                        font.family: "monospace"
+                        font.family: Ui.fuente
                         font.pixelSize: Ui.s(8)
                         font.letterSpacing: Ui.f(0.8)
                     }

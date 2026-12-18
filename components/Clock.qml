@@ -4,6 +4,8 @@ import QtQuick
 Text {
     id: reloj
 
+    font.family: Ui.fuente
+
     // Hora inicial
     text: Qt.formatDateTime(new Date(), "HH:mm")
 

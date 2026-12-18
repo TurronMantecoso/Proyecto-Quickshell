@@ -125,12 +125,14 @@ PanelWindow {
 
                         Text {
                             Layout.fillWidth: true
-                            text: (toast.notif.appName || "SISTEMA").toUpperCase()
+                            text: (Ui.unaLinea(toast.notif.appName) || "SISTEMA").toUpperCase()
                             color: toastsWindow.colMuted
-                            font.family: "monospace"
+                            font.family: Ui.fuente
                             font.pixelSize: Ui.s(8)
                             font.letterSpacing: Ui.f(1.0)
                             elide: Text.ElideRight
+                            maximumLineCount: 1
+                            wrapMode: Text.NoWrap
                         }
 
                         // Descartar
@@ -152,7 +154,7 @@ PanelWindow {
                                 color: cerrarPointer.containsMouse
                                     ? toastsWindow.colText
                                     : toastsWindow.colDim
-                                font.family: "monospace"
+                                font.family: Ui.fuente
                                 font.pixelSize: Ui.s(12)
                             }
 
@@ -169,27 +171,26 @@ PanelWindow {
 
                     Text {
                         Layout.fillWidth: true
-                        text: toast.notif.summary || "(sin título)"
+                        text: Ui.unaLinea(toast.notif.summary) || "(sin título)"
                         color: toastsWindow.colText
-                        font.family: "monospace"
+                        font.family: Ui.fuente
                         font.pixelSize: Ui.s(11)
                         font.letterSpacing: Ui.f(0.4)
                         elide: Text.ElideRight
-                        maximumLineCount: 2
-                        wrapMode: Text.Wrap
+                        maximumLineCount: 1
+                        wrapMode: Text.NoWrap
                     }
 
                     Text {
                         Layout.fillWidth: true
                         visible: text.length > 0
-                        text: toast.notif.body || ""
+                        text: Ui.unaLinea(toast.notif.body)
                         color: toastsWindow.colMuted
-                        font.family: "monospace"
+                        font.family: Ui.fuente
                         font.pixelSize: Ui.s(9)
-                        lineHeight: 1.15
-                        wrapMode: Text.Wrap
                         elide: Text.ElideRight
-                        maximumLineCount: 3
+                        maximumLineCount: 1
+                        wrapMode: Text.NoWrap
                     }
                 }
 

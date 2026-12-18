@@ -1,7 +1,7 @@
 @import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained-dark.css");
 
 * {
-  font-family: monospace;
+  font-family: "Departure Mono", monospace;
 }
 
 window,

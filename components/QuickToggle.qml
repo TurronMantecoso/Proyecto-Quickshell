@@ -36,7 +36,7 @@ Item {
             text: root.etiqueta
             color: root.activo ? "#C8B99F" : "#A49B8C"
             elide: Text.ElideRight
-            font.family: "monospace"
+            font.family: Ui.fuente
             font.pixelSize: Ui.s(10)
             font.letterSpacing: Ui.f(0.7)
         }
@@ -47,7 +47,7 @@ Item {
             text: root.detalle
             color: "#6E6A62"
             elide: Text.ElideRight
-            font.family: "monospace"
+            font.family: Ui.fuente
             font.pixelSize: Ui.s(8)
             font.letterSpacing: Ui.f(0.5)
         }

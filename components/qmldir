@@ -1,9 +1,11 @@
 singleton Ui 1.0 Ui.qml
 AppLauncher 1.0 AppLauncher.qml
 Audio 1.0 Audio.qml
+AudioMonitor 1.0 AudioMonitor.qml
 Battery 1.0 Battery.qml
 Clock 1.0 Clock.qml
 Cpu 1.0 Cpu.qml
+CpuMonitor 1.0 CpuMonitor.qml
 FocusedWindow 1.0 FocusedWindow.qml
 NetworkStatus 1.0 NetworkStatus.qml
 NotificationService 1.0 NotificationService.qml
@@ -14,4 +16,5 @@ StatusIcon 1.0 StatusIcon.qml
 TrayMenu 1.0 TrayMenu.qml
 TrayMenuPanel 1.0 TrayMenuPanel.qml
 TraySubmenu 1.0 TraySubmenu.qml
+VideoWallpaper 1.0 VideoWallpaper.qml
 Workspace 1.0 Workspace.qml

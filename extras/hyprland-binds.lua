@@ -1,5 +1,11 @@
 -- >>> quickshell-config >>>
--- Atajos de Quickshell (gestionado por scripts/install.sh)
+-- Configuración y atajos de Quickshell (gestionado por scripts/install.sh)
+hl.env("QT_QPA_PLATFORMTHEME", "gtk3")
+
+hl.on("hyprland.start", function()
+    hl.exec_cmd("$HOME/.config/quickshell/scripts/brightness-step restore")
+end)
+
 local mainMod = "SUPER"
 
 hl.bind(mainMod .. " + R", hl.dsp.exec_cmd("qs ipc call launcher toggle"))

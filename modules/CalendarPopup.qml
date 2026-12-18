@@ -159,7 +159,7 @@ PanelWindow {
             anchors.centerIn: parent
             text: boton.texto
             color: pointer.containsMouse ? "#C8B99F" : "#A49B8C"
-            font.family: "monospace"
+            font.family: Ui.fuente
             font.pixelSize: boton.tamanoTexto
             font.letterSpacing: Ui.f(0.5)
 
@@ -287,7 +287,7 @@ PanelWindow {
                     Text {
                         text: "CALENDARIO"
                         color: calendario.colText
-                        font.family: "monospace"
+                        font.family: Ui.fuente
                         font.pixelSize: Ui.s(11)
                         font.letterSpacing: Ui.f(1.0)
                     }
@@ -299,7 +299,7 @@ PanelWindow {
                     Text {
                         text: "YORHA // ESC"
                         color: calendario.colDim
-                        font.family: "monospace"
+                        font.family: Ui.fuente
                         font.pixelSize: Ui.s(9)
                         font.letterSpacing: Ui.f(1.0)
                     }
@@ -327,7 +327,7 @@ PanelWindow {
                         horizontalAlignment: Text.AlignHCenter
                         text: calendario.meses[calendario.mes] + " " + calendario.anio
                         color: calendario.colText
-                        font.family: "monospace"
+                        font.family: Ui.fuente
                         font.pixelSize: Ui.s(12)
                         font.letterSpacing: Ui.f(1.2)
                     }
@@ -355,7 +355,7 @@ PanelWindow {
                             horizontalAlignment: Text.AlignHCenter
                             text: modelData
                             color: calendario.colDim
-                            font.family: "monospace"
+                            font.family: Ui.fuente
                             font.pixelSize: Ui.s(8)
                             font.letterSpacing: Ui.f(0.6)
                         }
@@ -423,7 +423,7 @@ PanelWindow {
                                             : celdaDia.esFinDeSemana
                                                 ? "#6E6A62"
                                                 : "#A49B8C"
-                                font.family: "monospace"
+                                font.family: Ui.fuente
                                 font.pixelSize: Ui.s(11)
 
                                 Behavior on color {
@@ -463,7 +463,7 @@ PanelWindow {
                         Layout.fillWidth: true
                         text: "SELECCIÓN " + calendario.textoSeleccion()
                         color: calendario.colMuted
-                        font.family: "monospace"
+                        font.family: Ui.fuente
                         font.pixelSize: Ui.s(9)
                         font.letterSpacing: Ui.f(0.5)
                         elide: Text.ElideRight

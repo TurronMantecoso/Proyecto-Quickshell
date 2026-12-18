@@ -41,7 +41,7 @@ Opciones:
   --no-optional    No instalar dependencias opcionales
   --no-extras      No copiar configs de extras/ (cliphist, swappy, tema)
   --no-services    No habilitar servicios (bluetooth, NetworkManager, cliphist...)
-  --no-binds       No añadir los atajos a la configuración de Hyprland
+  --no-binds       No añadir atajos ni ajustes de Quickshell a Hyprland
   --link           Si el repo no está en ~/.config/quickshell, enlazarlo ahí
   --start          Arrancar Quickshell al terminar si no está en ejecución
   --restart        Reiniciar Quickshell al terminar
@@ -175,6 +175,256 @@ else
 fi
 
 # ----------------------------------------------------------------------
+# 3b. Tema de iconos (iconos de apps y bandeja del sistema)
+# ----------------------------------------------------------------------
+ICON_THEME="Tulasi.Noir"
+ICON_FALLBACK="Papirus-Dark"
+ICON_THEME_URL="https://github.com/ShringarStudio/Tulasi.Noir.git"
+ICON_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/icons/$ICON_THEME"
+
+install_icon_theme() {
+    local local_src="$REPO_DIR/assets/icons/$ICON_THEME"
+
+    if [ -d "$ICON_DIR/scalable" ]; then
+        info "Tema de iconos $ICON_THEME ya instalado en ${ICON_DIR#"$HOME"/}"
+    elif [ -d "$local_src/scalable" ]; then
+        info "Instalando tema de iconos $ICON_THEME desde assets/icons/$ICON_THEME"
+        [ "$DRY_RUN" -eq 1 ] || mkdir -p "$ICON_DIR"
+        run cp -r "$local_src/scalable" "$ICON_DIR/"
+        run cp "$local_src/index.theme" "$local_src/LICENSE" "$ICON_DIR/"
+    elif [ "$DRY_RUN" -eq 1 ]; then
+        dry "git clone --depth=1 $ICON_THEME_URL y copiar scalable/, index.theme y LICENSE a $ICON_DIR"
+        dry "ajustar Name/Inherits en $ICON_DIR/index.theme ($ICON_THEME, fallback $ICON_FALLBACK)"
+        dry "gtk-update-icon-cache -f -t $ICON_DIR"
+        return
+    elif command -v git >/dev/null 2>&1; then
+        info "Descargando tema de iconos $ICON_THEME desde GitHub..."
+        local tmp
+        tmp="$(mktemp -d)"
+        if git clone --depth=1 "$ICON_THEME_URL" "$tmp/repo" >/dev/null 2>&1 \
+            && [ -d "$tmp/repo/scalable" ]; then
+            mkdir -p "$ICON_DIR"
+            cp -r "$tmp/repo/scalable" "$ICON_DIR/"
+            cp "$tmp/repo/index.theme" "$tmp/repo/LICENSE" "$ICON_DIR/"
+            info "Tema de iconos $ICON_THEME instalado en ${ICON_DIR#"$HOME"/}"
+        else
+            warn "No se pudo descargar $ICON_THEME; se usará $ICON_FALLBACK como alternativa."
+            rm -rf "$tmp"
+            return
+        fi
+        rm -rf "$tmp"
+    else
+        warn "git no está disponible y no hay copia local en assets/icons/$ICON_THEME; se usará $ICON_FALLBACK."
+        return
+    fi
+
+    if [ -f "$ICON_DIR/index.theme" ]; then
+        local desired_inherits="$ICON_FALLBACK,breeze-dark,Adwaita,hicolor"
+        if ! grep -q "^Name=$ICON_THEME$" "$ICON_DIR/index.theme" \
+            || ! grep -q "^Inherits=$desired_inherits$" "$ICON_DIR/index.theme"; then
+            if [ "$DRY_RUN" -eq 1 ]; then
+                dry "ajustar Name/Inherits en $ICON_DIR/index.theme ($ICON_THEME, fallback $ICON_FALLBACK)"
+            else
+                sed -i "s/^Name=.*/Name=$ICON_THEME/; s/^Inherits=.*/Inherits=$desired_inherits/" "$ICON_DIR/index.theme"
+            fi
+        fi
+        if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+            run gtk-update-icon-cache -f -t "$ICON_DIR" >/dev/null 2>&1 || true
+        fi
+    fi
+}
+
+install_icon_theme
+
+set_icon_theme() {
+    local theme="$ICON_THEME"
+    local user_icons="${XDG_DATA_HOME:-$HOME/.local/share}/icons"
+    if [ ! -d "$ICON_DIR" ] && [ ! -d "/usr/share/icons/$ICON_THEME" ] && [ "$DRY_RUN" -eq 0 ]; then
+        theme="$ICON_FALLBACK"
+        warn "$ICON_THEME no está instalado; usando $ICON_FALLBACK."
+    fi
+
+    if [ -d "/usr/share/icons/$theme" ] || [ -d "$user_icons/$theme" ] || [ "$DRY_RUN" -eq 1 ]; then
+        if command -v gsettings >/dev/null 2>&1; then
+            if [ "$DRY_RUN" -eq 1 ]; then
+                dry "gsettings set org.gnome.desktop.interface icon-theme $theme"
+            else
+                gsettings set org.gnome.desktop.interface icon-theme "$theme" 2>/dev/null || true
+            fi
+        fi
+
+        for gtk_ver in 3.0 4.0; do
+            cfg="$CONFIG_DIR/gtk-$gtk_ver/settings.ini"
+            if [ -f "$cfg" ] && grep -q '^gtk-icon-theme-name=' "$cfg"; then
+                if [ "$DRY_RUN" -eq 1 ]; then
+                    dry "sed -i 's/^gtk-icon-theme-name=.*/gtk-icon-theme-name=$theme/' $cfg"
+                else
+                    sed -i "s/^gtk-icon-theme-name=.*/gtk-icon-theme-name=$theme/" "$cfg"
+                fi
+            elif [ -f "$cfg" ]; then
+                if [ "$DRY_RUN" -eq 1 ]; then
+                    dry "añadir gtk-icon-theme-name=$theme a $cfg"
+                else
+                    printf '\ngtk-icon-theme-name=%s\n' "$theme" >> "$cfg"
+                fi
+            else
+                if [ "$DRY_RUN" -eq 1 ]; then
+                    dry "crear $cfg con gtk-icon-theme-name=$theme"
+                else
+                    mkdir -p "$(dirname "$cfg")"
+                    printf '[Settings]\ngtk-icon-theme-name=%s\n' "$theme" > "$cfg"
+                fi
+            fi
+        done
+
+        xsettings="$CONFIG_DIR/xsettingsd/xsettingsd.conf"
+        if [ -f "$xsettings" ] && grep -q 'IconThemeName' "$xsettings"; then
+            if [ "$DRY_RUN" -eq 1 ]; then
+                dry "actualizar IconThemeName en $xsettings"
+            else
+                sed -i "s/^Net\/IconThemeName .*/Net\/IconThemeName \"$theme\"/" "$xsettings"
+            fi
+        fi
+    else
+        warn "No se encontró $theme; instala papirus-icon-theme."
+    fi
+
+    # Un index.theme local incompleto de hicolor oculta los iconos del sistema.
+    user_hicolor="$user_icons/hicolor"
+    user_idx="$user_hicolor/index.theme"
+    sys_idx="/usr/share/icons/hicolor/index.theme"
+    if [ -f "$user_idx" ] && ! grep -q 'scalable/apps' "$user_idx" && [ -f "$sys_idx" ]; then
+        info "Corrigiendo índice hicolor local incompleto: $user_idx"
+        if [ "$DRY_RUN" -eq 1 ]; then
+            dry "respaldar $user_idx y regenerarlo desde $sys_idx"
+        else
+            cp "$user_idx" "$user_idx.bak.$(date +%Y%m%d-%H%M%S)"
+            {
+                cat "$sys_idx"
+                grep -q '\[scalable/status\]' "$sys_idx" \
+                    || printf '\n[scalable/status]\nSize=16\nMinSize=8\nMaxSize=512\nContext=Status\nType=Scalable\n'
+            } > "$user_idx"
+            if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+                gtk-update-icon-cache -f -t "$user_hicolor" >/dev/null 2>&1 || true
+            fi
+        fi
+    fi
+}
+
+set_icon_theme
+
+# ----------------------------------------------------------------------
+# 3c. Fuente tipográfica (Departure Mono)
+# ----------------------------------------------------------------------
+install_fonts() {
+    local src_font="$REPO_DIR/assets/fonts/DepartureMono-Regular.otf"
+    local dst_dir="${XDG_DATA_HOME:-$HOME/.local/share}/fonts/DepartureMono"
+    local dst_font="$dst_dir/DepartureMono-Regular.otf"
+
+    if [ ! -f "$src_font" ]; then
+        warn "No se encontró $src_font; se omite instalación de fuente."
+        return
+    fi
+
+    if [ ! -f "$dst_font" ]; then
+        info "Instalando fuente Departure Mono en ${dst_dir#"$HOME"/}"
+        run mkdir -p "$dst_dir"
+        run cp "$src_font" "$dst_font"
+        run chmod 644 "$dst_font"
+    else
+        info "Fuente Departure Mono ya instalada."
+    fi
+
+    # Configuración fontconfig del usuario: hace que Departure Mono sea la
+    # fuente predeterminada de todas las aplicaciones (con fallback para
+    # emoji e iconos que la fuente no incluye).
+    local fontconfig_src="$REPO_DIR/extras/fontconfig/fonts.conf"
+    local fontconfig_dir="${XDG_CONFIG_HOME:-$HOME/.config}/fontconfig"
+    local fontconfig_dst="$fontconfig_dir/fonts.conf"
+
+    if [ -f "$fontconfig_src" ]; then
+        if [ ! -e "$fontconfig_dst" ]; then
+            info "Instalando fontconfig de Departure Mono"
+            run mkdir -p "$fontconfig_dir"
+            run cp "$fontconfig_src" "$fontconfig_dst"
+            run chmod 644 "$fontconfig_dst"
+        else
+            info "fontconfig del usuario ya existe; se conserva."
+        fi
+    fi
+
+    if command -v fc-cache >/dev/null 2>&1; then
+        if [ "$DRY_RUN" -eq 1 ]; then
+            dry "fc-cache -f"
+        else
+            fc-cache -f >/dev/null 2>&1 || true
+        fi
+    fi
+}
+
+# Aplica Departure Mono a GTK/GNOME y xsettingsd para que el cambio llegue a
+# todas las aplicaciones, no solo a Quickshell.
+set_system_fonts() {
+    local family="Departure Mono"
+    local normal="$family 11"
+    local document="$family 12"
+    local mono="$family 11"
+
+    if command -v gsettings >/dev/null 2>&1; then
+        if [ "$DRY_RUN" -eq 1 ]; then
+            dry "gsettings set org.gnome.desktop.interface font-name '$normal'"
+            dry "gsettings set org.gnome.desktop.interface document-font-name '$document'"
+            dry "gsettings set org.gnome.desktop.interface monospace-font-name '$mono'"
+            dry "gsettings set org.gnome.desktop.wm.preferences titlebar-font '$normal'"
+        else
+            gsettings set org.gnome.desktop.interface font-name "$normal" 2>/dev/null || true
+            gsettings set org.gnome.desktop.interface document-font-name "$document" 2>/dev/null || true
+            gsettings set org.gnome.desktop.interface monospace-font-name "$mono" 2>/dev/null || true
+            gsettings set org.gnome.desktop.wm.preferences titlebar-font "$normal" 2>/dev/null || true
+        fi
+    fi
+
+    for gtk_ver in 3.0 4.0; do
+        cfg="$CONFIG_DIR/gtk-$gtk_ver/settings.ini"
+        if [ -f "$cfg" ]; then
+            if grep -q '^gtk-font-name=' "$cfg"; then
+                if [ "$DRY_RUN" -eq 1 ]; then
+                    dry "sed -i 's/^gtk-font-name=.*/gtk-font-name=$normal/' $cfg"
+                else
+                    sed -i "s/^gtk-font-name=.*/gtk-font-name=$normal/" "$cfg"
+                fi
+            else
+                if [ "$DRY_RUN" -eq 1 ]; then
+                    dry "añadir gtk-font-name=$normal a $cfg"
+                else
+                    sed -i "/^\[Settings\]/a gtk-font-name=$normal" "$cfg"
+                fi
+            fi
+        fi
+    done
+
+    xsettings="$CONFIG_DIR/xsettingsd/xsettingsd.conf"
+    if [ -f "$xsettings" ]; then
+        if grep -q '^Gtk/FontName' "$xsettings"; then
+            if [ "$DRY_RUN" -eq 1 ]; then
+                dry "actualizar Gtk/FontName en $xsettings"
+            else
+                sed -i "s|^Gtk/FontName .*|Gtk/FontName \"$normal\"|" "$xsettings"
+            fi
+        else
+            if [ "$DRY_RUN" -eq 1 ]; then
+                dry "añadir Gtk/FontName a $xsettings"
+            else
+                sed -i "/^Net\/ThemeName/a Gtk/FontName \"$normal\"" "$xsettings"
+            fi
+        fi
+    fi
+}
+
+install_fonts
+set_system_fonts
+
+# ----------------------------------------------------------------------
 # 4. Configuraciones externas (extras)
 # ----------------------------------------------------------------------
 copy_if_missing() {
@@ -295,18 +545,60 @@ append_binds() {
     return 0
 }
 
+ensure_hyprland_settings() {
+    local target="$1" kind="$2"
+
+    if [ "$kind" = "lua" ]; then
+        if ! grep -qE '^[[:space:]]*hl\.env\([^)]*QT_QPA_PLATFORMTHEME' "$target" 2>/dev/null; then
+            info "Añadiendo QT_QPA_PLATFORMTHEME=gtk3 a ${target#"$HOME"/}"
+            if [ "$DRY_RUN" -eq 1 ]; then
+                dry "printf 'hl.env(\"QT_QPA_PLATFORMTHEME\", \"gtk3\")\\n' >> $target"
+            else
+                printf '\nhl.env("QT_QPA_PLATFORMTHEME", "gtk3")\n' >> "$target"
+            fi
+        fi
+        if ! grep -q 'quickshell/scripts/brightness-step restore' "$target" 2>/dev/null; then
+            info "Añadiendo autostart de brillo (brightness-step restore) a ${target#"$HOME"/}"
+            if [ "$DRY_RUN" -eq 1 ]; then
+                dry "añadir hl.on(\"hyprland.start\", ...) con brightness-step restore a $target"
+            else
+                printf '\nhl.on("hyprland.start", function()\n    hl.exec_cmd("$HOME/.config/quickshell/scripts/brightness-step restore")\nend)\n' >> "$target"
+            fi
+        fi
+    else
+        if ! grep -qE '^[[:space:]]*(env[[:space:]]*=[[:space:]]*QT_QPA_PLATFORMTHEME|export[[:space:]]+QT_QPA_PLATFORMTHEME[[:space:]]*=)' "$target" 2>/dev/null; then
+            info "Añadiendo QT_QPA_PLATFORMTHEME=gtk3 a ${target#"$HOME"/}"
+            if [ "$DRY_RUN" -eq 1 ]; then
+                dry "printf 'env = QT_QPA_PLATFORMTHEME,gtk3\\n' >> $target"
+            else
+                printf '\nenv = QT_QPA_PLATFORMTHEME,gtk3\n' >> "$target"
+            fi
+        fi
+        if ! grep -q 'quickshell/scripts/brightness-step restore' "$target" 2>/dev/null; then
+            info "Añadiendo autostart de brillo (brightness-step restore) a ${target#"$HOME"/}"
+            if [ "$DRY_RUN" -eq 1 ]; then
+                dry "printf 'exec-once = ~/.config/quickshell/scripts/brightness-step restore\\n' >> $target"
+            else
+                printf '\nexec-once = ~/.config/quickshell/scripts/brightness-step restore\n' >> "$target"
+            fi
+        fi
+    fi
+}
+
 if [ "$INSTALL_BINDS" -eq 1 ]; then
     if [ -f "$HYPR_DIR/hyprland.lua" ]; then
         append_binds "$HYPR_DIR/hyprland.lua" \
             "$REPO_DIR/extras/hyprland-binds.lua" ">>> quickshell-config >>>"
+        ensure_hyprland_settings "$HYPR_DIR/hyprland.lua" lua
     elif [ -f "$HYPR_DIR/hyprland.conf" ]; then
         append_binds "$HYPR_DIR/hyprland.conf" \
             "$REPO_DIR/extras/hyprland-binds.conf" ">>> quickshell-config >>>"
+        ensure_hyprland_settings "$HYPR_DIR/hyprland.conf" conf
     else
-        warn "No se encontró $HYPR_DIR/hyprland.lua ni hyprland.conf; añade los atajos de extras/ manualmente."
+        warn "No se encontró $HYPR_DIR/hyprland.lua ni hyprland.conf; añade los atajos y ajustes de extras/ manualmente."
     fi
 else
-    info "Instalación de atajos omitida (--no-binds)."
+    info "Instalación de atajos y ajustes de Hyprland omitida (--no-binds)."
 fi
 
 # ----------------------------------------------------------------------
@@ -342,8 +634,8 @@ info "Listo."
 cat <<EOF
 
 Siguientes pasos:
-  - Si acabas de añadir los atajos de Hyprland, recarga su configuración
-    (hyprctl reload) o vuelve a iniciar sesión.
+  - Si acabas de añadir los atajos o ajustes de Hyprland, recarga su
+    configuración (hyprctl reload) o vuelve a iniciar sesión.
   - Arranca o reinicia Quickshell si hace falta:
       qs -d
       qs ipc call quicksettings toggle

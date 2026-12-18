@@ -4,6 +4,7 @@
 
 # Núcleo: barra, audio, red, batería, notificaciones y panel de ajustes
 core quickshell
+core qt6-multimedia
 core pipewire
 core wireplumber
 core networkmanager
@@ -12,6 +13,11 @@ core bluez-utils
 core upower
 core power-profiles-daemon
 core libnotify
+core papirus-icon-theme
+core gtk3
+# Tulasi.Noir (tema principal de iconos) se instala en ~/.local/share/icons
+# clonando https://github.com/ShringarStudio/Tulasi.Noir; papirus-icon-theme
+# es su respaldo (fallback).
 
 # Opcionales: portapapeles, capturas de pantalla y reproductor
 optional cliphist

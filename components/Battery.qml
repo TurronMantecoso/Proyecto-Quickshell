@@ -41,18 +41,22 @@ StatusIcon {
         }
     }
 
-    icono: cargando
-        ? "battery-charging.svg"
-        : porcentaje <= 20
-            ? "battery-exclamation-point.svg"
-            : porcentaje <= 33
-                ? "battery-low.svg"
-                : porcentaje <= 90
-                    ? "battery-medium.svg"
-                    : "battery-full.svg"
+    icono: !tieneBateria
+        ? "brightness.svg"
+        : cargando
+            ? "battery-charging.svg"
+            : porcentaje <= 20
+                ? "battery-exclamation-point.svg"
+                : porcentaje <= 33
+                    ? "battery-low.svg"
+                    : porcentaje <= 90
+                        ? "battery-medium.svg"
+                        : "battery-full.svg"
 
-    tooltip: "BATERÍA " + Math.round(porcentaje) + "%"
-        + (estadoTexto.length > 0 ? " · " + estadoTexto : "")
+    tooltip: !tieneBateria
+        ? "BRILLO Y ENERGÍA"
+        : "BATERÍA " + Math.round(porcentaje) + "%"
+            + (estadoTexto.length > 0 ? " · " + estadoTexto : "")
 
-    visible: tieneBateria
+    visible: true
 }

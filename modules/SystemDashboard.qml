@@ -32,10 +32,19 @@ PanelWindow {
 
     property real tempCpu: -1
     property real tempNvme: -1
+    property real tempGpu: -1
     property real tempWifi: -1
+    property var sensoresTemp: [
+        { etiqueta: "CPU", temperatura: -1, limite: 85, chip: "SIN SENSOR" },
+        { etiqueta: "GPU", temperatura: -1, limite: 85, chip: "SIN SENSOR" },
+        { etiqueta: "NVME", temperatura: -1, limite: 70, chip: "SIN SENSOR" },
+        { etiqueta: "WIFI", temperatura: -1, limite: 70, chip: "SIN SENSOR" }
+    ]
 
     property var discos: []
 
+    property var interfacesRed: []
+    property string interfazSeleccionada: ""
     property string interfazRed: ""
     property real redRx: 0
     property real redTx: 0
@@ -52,7 +61,13 @@ PanelWindow {
     // Iconos de aplicaciones que siguen ejecutándose en segundo plano
     readonly property var bandeja: SystemTray.items.values
 
-    readonly property bool redEsWifi: /^(wl|wlan|wlp)/.test(interfazRed)
+    readonly property bool redEsWifi: {
+        for (var i = 0; i < interfacesRed.length; i++) {
+            if (interfacesRed[i].nombre === interfazRed)
+                return interfacesRed[i].tipo === "wifi"
+        }
+        return false
+    }
     readonly property string iconoRed: interfazRed.length === 0
         ? "wifi-off.svg"
         : redEsWifi
@@ -162,6 +177,187 @@ PanelWindow {
         return nuevo
     }
 
+    function normalizarTexto(s) {
+        return String(s || "").toLowerCase()
+    }
+
+    function esChipGpu(chip) {
+        return chip.indexOf("amdgpu") !== -1
+            || chip.indexOf("radeon") !== -1
+            || chip.indexOf("nouveau") !== -1
+            || chip.indexOf("i915") !== -1
+            || chip === "xe"
+            || chip.indexOf("gpu") !== -1
+    }
+
+    function elegirTempCpu(sensores) {
+        var mejor = null
+        var mejorPuntaje = -1
+
+        for (var i = 0; i < sensores.length; i++) {
+            var s = sensores[i]
+            var chip = s.chipNorm
+            var etiqueta = s.etiquetaNorm
+            var base = -1
+
+            if (chip.indexOf("coretemp") !== -1)
+                base = 100
+            else if (chip.indexOf("k10temp") !== -1
+                    || chip.indexOf("zenpower") !== -1)
+                base = 95
+            else if (chip.indexOf("cpu_thermal") !== -1
+                    || chip.indexOf("cpu-thermal") !== -1)
+                base = 90
+            else if (chip.indexOf("x86_pkg_temp") !== -1)
+                base = 88
+            else if (chip.indexOf("soc_thermal") !== -1
+                    || chip.indexOf("soc-thermal") !== -1)
+                base = 85
+            else if (chip === "tcpu"
+                    || (s.origen === "thermal" && chip.indexOf("cpu") !== -1))
+                base = 80
+            else if (s.origen === "thermal"
+                    && (chip.indexOf("pkg") !== -1
+                        || etiqueta.indexOf("cpu") !== -1))
+                base = 70
+            else if ((chip.indexOf("acpitz") !== -1
+                    || chip.indexOf("thinkpad") !== -1)
+                    && (etiqueta.indexOf("cpu") !== -1
+                        || chip.indexOf("cpu") !== -1))
+                base = 40
+            else if ((etiqueta.indexOf("cpu") !== -1
+                    || etiqueta.indexOf("package") !== -1)
+                    && (chip.indexOf("cpu") !== -1
+                        || chip.indexOf("soc") !== -1))
+                base = 40
+
+            if (base < 0)
+                continue
+
+            var puntaje = base
+            if (etiqueta.indexOf("package") !== -1)
+                puntaje += 3
+            else if (etiqueta.indexOf("tctl") !== -1
+                    || etiqueta.indexOf("tdie") !== -1)
+                puntaje += 2.5
+            else if (etiqueta.indexOf("cpu") !== -1)
+                puntaje += 2
+            else if (etiqueta.indexOf("core") !== -1)
+                puntaje += 1
+
+            if (puntaje > mejorPuntaje
+                    || (puntaje === mejorPuntaje
+                        && mejor && s.valor > mejor.valor)) {
+                mejor = s
+                mejorPuntaje = puntaje
+            }
+        }
+
+        return mejor
+    }
+
+    function elegirTempGpu(sensores) {
+        var preferidos = []
+        var resto = []
+
+        for (var i = 0; i < sensores.length; i++) {
+            var s = sensores[i]
+            if (!esChipGpu(s.chipNorm))
+                continue
+
+            var etiqueta = s.etiquetaNorm
+            if (etiqueta.indexOf("edge") !== -1
+                    || etiqueta.indexOf("junction") !== -1
+                    || s.archivoNorm === "temp1_input")
+                preferidos.push(s)
+            else
+                resto.push(s)
+        }
+
+        var lista = preferidos.length > 0 ? preferidos : resto
+        var maximo = null
+        for (var j = 0; j < lista.length; j++) {
+            if (!maximo || lista[j].valor > maximo.valor)
+                maximo = lista[j]
+        }
+        return maximo
+    }
+
+    function elegirTempNvme(sensores) {
+        var mejor = null
+        var mejorPuntaje = -1
+
+        for (var i = 0; i < sensores.length; i++) {
+            var s = sensores[i]
+            if (s.chipNorm.indexOf("nvme") === -1)
+                continue
+
+            var puntaje = 0
+            if (s.etiquetaNorm.indexOf("composite") !== -1)
+                puntaje = 3
+            else if (s.archivoNorm === "temp1_input")
+                puntaje = 2
+            else if (s.etiquetaNorm.indexOf("sensor") !== -1)
+                puntaje = 1
+
+            if (puntaje > mejorPuntaje) {
+                mejor = s
+                mejorPuntaje = puntaje
+            }
+        }
+
+        return mejor
+    }
+
+    function elegirTempWifi(sensores) {
+        var patrones = ["wifi", "iwlwifi", "wlan", "mt79", "ath", "brcm", "rtw", "rtl8"]
+        var maximo = null
+
+        for (var i = 0; i < sensores.length; i++) {
+            var s = sensores[i]
+            var coincide = false
+            for (var j = 0; j < patrones.length; j++) {
+                if (s.chipNorm.indexOf(patrones[j]) !== -1) {
+                    coincide = true
+                    break
+                }
+            }
+            if (!coincide)
+                continue
+            if (!maximo || s.valor > maximo.valor)
+                maximo = s
+        }
+
+        return maximo
+    }
+
+    function cambiarInterfazRed() {
+        if (interfacesRed.length <= 1)
+            return
+
+        var indice = -1
+        for (var i = 0; i < interfacesRed.length; i++) {
+            if (interfacesRed[i].nombre === interfazRed) {
+                indice = i
+                break
+            }
+        }
+
+        var siguiente = interfacesRed[(indice + 1) % interfacesRed.length]
+        if (!siguiente)
+            return
+
+        interfazSeleccionada = siguiente.nombre
+        interfazRed = siguiente.nombre
+        redRxHistorial = []
+        redTxHistorial = []
+        redRx = 0
+        redTx = 0
+        rxAnterior = -1
+        txAnterior = -1
+        tiempoAnterior = 0
+    }
+
     function actualizar(texto) {
         if (!texto)
             return
@@ -173,19 +369,8 @@ PanelWindow {
         var disponibleKb = 0
 
         var discosNuevos = []
-
-        var tempCpuPaquete = -1
-        var tempCpuNucleoMax = -1
-        var tempCpuRespaldo = -1
-        var tempNvmeNueva = -1
-        var tempWifiNueva = -1
-
-        var ifaceElegida = ""
-        var ifaceElegidaVirtual = true
-
-        var hayNet = false
-        var rxEncontrado = 0
-        var txEncontrado = 0
+        var sensoresBrutos = []
+        var ifacesNuevas = []
 
         for (var i = 0; i < lineas.length; i++) {
             var linea = lineas[i].trim()
@@ -199,10 +384,8 @@ PanelWindow {
                     seccion = "df"
                 else if (linea === "@@TEMP@@")
                     seccion = "temp"
-                else if (linea === "@@ROUTE@@")
-                    seccion = "route"
-                else if (linea === "@@NET@@")
-                    seccion = "net"
+                else if (linea === "@@IFACES@@")
+                    seccion = "ifaces"
                 continue
             }
 
@@ -252,13 +435,14 @@ PanelWindow {
                     continue
 
                 var camposTemp = linea.split("|")
-                if (camposTemp.length < 5)
+                if (camposTemp.length < 6)
                     continue
 
-                var chip = camposTemp[1]
-                var archivo = camposTemp[2]
-                var etiqueta = camposTemp[3]
-                var crudo = Number(camposTemp[4])
+                var origen = camposTemp[1]
+                var chip = camposTemp[2]
+                var archivo = camposTemp[3]
+                var etiqueta = camposTemp.slice(4, camposTemp.length - 1).join("|")
+                var crudo = Number(camposTemp[camposTemp.length - 1])
                 if (!isFinite(crudo))
                     continue
 
@@ -266,60 +450,31 @@ PanelWindow {
                 if (temp <= -50 || temp > 200)
                     continue
 
-                if (chip.indexOf("coretemp") !== -1) {
-                    if (etiqueta.indexOf("Package") !== -1)
-                        tempCpuPaquete = temp
-                    else if (etiqueta.indexOf("Core") !== -1)
-                        tempCpuNucleoMax = Math.max(tempCpuNucleoMax, temp)
-                    else if (etiqueta.indexOf("CPU") !== -1)
-                        tempCpuRespaldo = Math.max(tempCpuRespaldo, temp)
-                } else if (chip.indexOf("nvme") !== -1) {
-                    if (archivo === "temp1_input"
-                            || etiqueta.toLowerCase().indexOf("composite") !== -1)
-                        tempNvmeNueva = temp
-                    else if (tempNvmeNueva < 0)
-                        tempNvmeNueva = temp
-                } else if (chip.indexOf("iwlwifi") !== -1
-                        || chip.indexOf("wifi") !== -1) {
-                    if (tempWifiNueva < 0 || temp > tempWifiNueva)
-                        tempWifiNueva = temp
-                } else if ((chip.indexOf("thinkpad") !== -1
-                        || chip.indexOf("acpitz") !== -1)
-                        && etiqueta.indexOf("CPU") !== -1) {
-                    tempCpuRespaldo = Math.max(tempCpuRespaldo, temp)
-                }
-            } else if (seccion === "route") {
-                if (linea.indexOf("Iface") === 0)
+                sensoresBrutos.push({
+                    origen: origen,
+                    chip: chip,
+                    archivo: archivo,
+                    etiqueta: etiqueta,
+                    chipNorm: normalizarTexto(chip),
+                    archivoNorm: normalizarTexto(archivo),
+                    etiquetaNorm: normalizarTexto(etiqueta),
+                    valor: temp
+                })
+            } else if (seccion === "ifaces") {
+                if (linea.indexOf("IFACE|") !== 0)
                     continue
 
-                var camposRuta = linea.split(/\s+/)
-                if (camposRuta.length >= 8
-                        && camposRuta[1] === "00000000"
-                        && camposRuta[7] === "00000000") {
-                    var nombreRuta = camposRuta[0]
-                    var esVirtual = /^(lo|tun|wg|tailscale|docker|virbr|br-)/.test(nombreRuta)
-
-                    if (ifaceElegida.length === 0
-                            || (!esVirtual && ifaceElegidaVirtual)) {
-                        ifaceElegida = nombreRuta
-                        ifaceElegidaVirtual = esVirtual
-                    }
-                }
-            } else if (seccion === "net") {
-                var dosPuntos = linea.indexOf(":")
-                if (dosPuntos <= 0)
+                var camposIf = linea.split("|")
+                if (camposIf.length < 6)
                     continue
 
-                var nombreIf = linea.slice(0, dosPuntos).trim()
-                if (nombreIf !== ifaceElegida)
-                    continue
-
-                var camposNet = linea.slice(dosPuntos + 1).trim().split(/\s+/)
-                if (camposNet.length >= 10) {
-                    rxEncontrado = Number(camposNet[0]) || 0
-                    txEncontrado = Number(camposNet[8]) || 0
-                    hayNet = true
-                }
+                ifacesNuevas.push({
+                    nombre: camposIf[1],
+                    tipo: camposIf[2],
+                    estado: camposIf[3],
+                    rx: Number(camposIf[4]) || 0,
+                    tx: Number(camposIf[5]) || 0
+                })
             }
         }
 
@@ -340,17 +495,77 @@ PanelWindow {
             discos = discosNuevos
         }
 
-        tempCpu = tempCpuPaquete >= 0
-            ? tempCpuPaquete
-            : (tempCpuNucleoMax >= 0 ? tempCpuNucleoMax : tempCpuRespaldo)
-        tempNvme = tempNvmeNueva
-        tempWifi = tempWifiNueva
+        var cpu = elegirTempCpu(sensoresBrutos)
+        var gpu = elegirTempGpu(sensoresBrutos)
+        var nvme = elegirTempNvme(sensoresBrutos)
+        var wifi = elegirTempWifi(sensoresBrutos)
 
-        if (hayNet) {
+        tempCpu = cpu ? cpu.valor : -1
+        tempGpu = gpu ? gpu.valor : -1
+        tempNvme = nvme ? nvme.valor : -1
+        tempWifi = wifi ? wifi.valor : -1
+
+        sensoresTemp = [
+            {
+                etiqueta: "CPU",
+                temperatura: tempCpu,
+                limite: 85,
+                chip: cpu ? cpu.chip.toUpperCase() : "SIN SENSOR"
+            },
+            {
+                etiqueta: "GPU",
+                temperatura: tempGpu,
+                limite: 85,
+                chip: gpu ? gpu.chip.toUpperCase() : "SIN SENSOR"
+            },
+            {
+                etiqueta: "NVME",
+                temperatura: tempNvme,
+                limite: 70,
+                chip: nvme ? nvme.chip.toUpperCase() : "SIN SENSOR"
+            },
+            {
+                etiqueta: "WIFI",
+                temperatura: tempWifi,
+                limite: 70,
+                chip: wifi ? wifi.chip.toUpperCase() : "SIN SENSOR"
+            }
+        ]
+
+        interfacesRed = ifacesNuevas
+
+        var interfazActiva = null
+
+        for (var j = 0; j < ifacesNuevas.length; j++) {
+            if (ifacesNuevas[j].nombre === interfazSeleccionada) {
+                interfazActiva = ifacesNuevas[j]
+                break
+            }
+        }
+
+        if (!interfazActiva && interfazSeleccionada.length > 0)
+            interfazSeleccionada = ""
+
+        if (!interfazActiva) {
+            for (var k = 0; k < ifacesNuevas.length; k++) {
+                if (ifacesNuevas[k].tipo === "wifi") {
+                    interfazActiva = ifacesNuevas[k]
+                    break
+                }
+            }
+        }
+
+        if (!interfazActiva && ifacesNuevas.length > 0)
+            interfazActiva = ifacesNuevas[0]
+
+        if (interfazActiva) {
+            var nombreIf = interfazActiva.nombre
+            var rxEncontrado = interfazActiva.rx
+            var txEncontrado = interfazActiva.tx
             var ahora = Date.now()
             var dt = tiempoAnterior > 0 ? (ahora - tiempoAnterior) / 1000 : 0
 
-            if (interfazRed === ifaceElegida
+            if (interfazRed === nombreIf
                     && dt > 0
                     && rxAnterior >= 0
                     && txAnterior >= 0
@@ -358,19 +573,17 @@ PanelWindow {
                     && txEncontrado >= txAnterior) {
                 redRx = (rxEncontrado - rxAnterior) / dt
                 redTx = (txEncontrado - txAnterior) / dt
-            } else if (interfazRed !== ifaceElegida
-                    || rxEncontrado < rxAnterior
-                    || txEncontrado < txAnterior) {
+            } else {
                 redRx = 0
                 redTx = 0
             }
 
-            interfazRed = ifaceElegida
+            interfazRed = nombreIf
             rxAnterior = rxEncontrado
             txAnterior = txEncontrado
             tiempoAnterior = ahora
         } else {
-            interfazRed = ifaceElegida.length > 0 ? ifaceElegida : ""
+            interfazRed = ""
             redRx = 0
             redTx = 0
             rxAnterior = -1
@@ -470,7 +683,7 @@ PanelWindow {
                 Text {
                     text: tarjeta.etiqueta
                     color: dashboard.colMuted
-                    font.family: "monospace"
+                    font.family: Ui.fuente
                     font.pixelSize: Ui.s(9)
                     font.letterSpacing: Ui.f(1.0)
                 }
@@ -484,7 +697,7 @@ PanelWindow {
                     color: tarjeta.alerta
                         ? dashboard.colWarning
                         : dashboard.colText
-                    font.family: "monospace"
+                    font.family: Ui.fuente
                     font.pixelSize: Ui.s(18)
                 }
             }
@@ -519,7 +732,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 text: tarjeta.detalle
                 color: dashboard.colDim
-                font.family: "monospace"
+                font.family: Ui.fuente
                 font.pixelSize: Ui.s(9)
                 font.letterSpacing: Ui.f(0.5)
                 elide: Text.ElideRight
@@ -534,10 +747,11 @@ PanelWindow {
         property string etiqueta: ""
         property real temperatura: -1
         property real limite: 85
+        property string chip: "SIN SENSOR"
 
         Layout.fillWidth: true
         Layout.preferredWidth: 1
-        Layout.preferredHeight: Ui.s(50)
+        Layout.preferredHeight: Ui.s(62)
 
         color: dashboard.colPanel
         radius: Ui.s(2)
@@ -549,13 +763,13 @@ PanelWindow {
             anchors.leftMargin: Ui.s(10)
             anchors.rightMargin: Ui.s(10)
             anchors.topMargin: Ui.s(7)
-            anchors.bottomMargin: Ui.s(7)
-            spacing: Ui.s(2)
+            anchors.bottomMargin: Ui.s(6)
+            spacing: Ui.s(1)
 
             Text {
                 text: celda.etiqueta
                 color: dashboard.colDim
-                font.family: "monospace"
+                font.family: Ui.fuente
                 font.pixelSize: Ui.s(8)
                 font.letterSpacing: Ui.f(0.8)
             }
@@ -564,11 +778,23 @@ PanelWindow {
                 text: celda.temperatura < 0
                     ? "—"
                     : Math.round(celda.temperatura) + "°C"
-                color: celda.temperatura >= celda.limite
-                    ? dashboard.colWarning
-                    : dashboard.colText
-                font.family: "monospace"
+                color: celda.temperatura < 0
+                    ? dashboard.colDim
+                    : (celda.temperatura >= celda.limite
+                        ? dashboard.colWarning
+                        : dashboard.colText)
+                font.family: Ui.fuente
                 font.pixelSize: Ui.s(16)
+            }
+
+            Text {
+                Layout.fillWidth: true
+                text: celda.chip
+                color: dashboard.colDim
+                font.family: Ui.fuente
+                font.pixelSize: Ui.s(7)
+                font.letterSpacing: Ui.f(0.6)
+                elide: Text.ElideRight
             }
         }
     }
@@ -598,13 +824,27 @@ PanelWindow {
             "    b=${f%_input}",
             "    l=\"\"",
             "    [ -r \"${b}_label\" ] && l=$(cat \"${b}_label\")",
-            "    echo \"TEMP|$n|${f##*/}|$l|$(cat \"$f\" 2>/dev/null)\"",
+            "    echo \"TEMP|hwmon|$n|${f##*/}|$l|$(cat \"$f\" 2>/dev/null)\"",
             "  done",
             "done",
-            "echo @@ROUTE@@",
-            "cat /proc/net/route",
-            "echo @@NET@@",
-            "cat /proc/net/dev"
+            "for z in /sys/class/thermal/thermal_zone*; do",
+            "  [ -r \"$z/temp\" ] || continue",
+            "  t=$(cat \"$z/type\" 2>/dev/null)",
+            "  echo \"TEMP|thermal|$t|${z##*/}||$(cat \"$z/temp\" 2>/dev/null)\"",
+            "done",
+            "echo @@IFACES@@",
+            "awk '$2 == \"00000000\" && $8 == \"00000000\" { print $1 }' /proc/net/route 2>/dev/null | sort -u | while read -r iface; do",
+            "  [ -n \"$iface\" ] || continue",
+            "  case \"$iface\" in lo|tun*|wg*|tailscale*|docker*|virbr*|br-*|veth*|podman*|cni*|dummy*) continue ;; esac",
+            "  d=\"/sys/class/net/$iface\"",
+            "  [ -d \"$d\" ] || continue",
+            "  estado=$(cat \"$d/operstate\" 2>/dev/null)",
+            "  case \"$estado\" in up|unknown) ;; *) continue ;; esac",
+            "  if [ -d \"$d/wireless\" ] || [ -d \"$d/phy80211\" ]; then tipo=wifi; else tipo=ethernet; fi",
+            "  rx=$(cat \"$d/statistics/rx_bytes\" 2>/dev/null || echo 0)",
+            "  tx=$(cat \"$d/statistics/tx_bytes\" 2>/dev/null || echo 0)",
+            "  echo \"IFACE|$iface|$tipo|$estado|$rx|$tx\"",
+            "done"
         ].join("\n")]
 
         stdout: StdioCollector {
@@ -723,7 +963,7 @@ PanelWindow {
                     Text {
                         text: "SISTEMA // DIAGNÓSTICO"
                         color: dashboard.colText
-                        font.family: "monospace"
+                        font.family: Ui.fuente
                         font.pixelSize: Ui.s(11)
                         font.letterSpacing: Ui.f(1.0)
                     }
@@ -735,7 +975,7 @@ PanelWindow {
                     Text {
                         text: "YORHA // ESC"
                         color: dashboard.colDim
-                        font.family: "monospace"
+                        font.family: Ui.fuente
                         font.pixelSize: Ui.s(9)
                         font.letterSpacing: Ui.f(1.0)
                     }
@@ -791,32 +1031,29 @@ PanelWindow {
                         Text {
                             text: "TEMPERATURAS"
                             color: dashboard.colMuted
-                            font.family: "monospace"
+                            font.family: Ui.fuente
                             font.pixelSize: Ui.s(9)
                             font.letterSpacing: Ui.f(1.0)
                         }
                     }
 
-                    RowLayout {
+                    GridLayout {
                         Layout.fillWidth: true
-                        spacing: Ui.s(8)
+                        columns: 2
+                        columnSpacing: Ui.s(8)
+                        rowSpacing: Ui.s(8)
 
-                        CeldaTemperatura {
-                            etiqueta: "CPU"
-                            temperatura: dashboard.tempCpu
-                            limite: 85
-                        }
+                        Repeater {
+                            model: dashboard.sensoresTemp
 
-                        CeldaTemperatura {
-                            etiqueta: "NVME"
-                            temperatura: dashboard.tempNvme
-                            limite: 70
-                        }
+                            delegate: CeldaTemperatura {
+                                required property var modelData
 
-                        CeldaTemperatura {
-                            etiqueta: "WIFI"
-                            temperatura: dashboard.tempWifi
-                            limite: 70
+                                etiqueta: modelData.etiqueta
+                                temperatura: modelData.temperatura
+                                limite: modelData.limite
+                                chip: modelData.chip
+                            }
                         }
                     }
                 }
@@ -839,7 +1076,7 @@ PanelWindow {
                         Text {
                             text: "ALMACENAMIENTO"
                             color: dashboard.colMuted
-                            font.family: "monospace"
+                            font.family: Ui.fuente
                             font.pixelSize: Ui.s(9)
                             font.letterSpacing: Ui.f(1.0)
                         }
@@ -862,7 +1099,7 @@ PanelWindow {
                                     Layout.preferredWidth: Ui.s(58)
                                     text: modelData.nombre
                                     color: dashboard.colMuted
-                                    font.family: "monospace"
+                                    font.family: Ui.fuente
                                     font.pixelSize: Ui.s(9)
                                     font.letterSpacing: Ui.f(0.5)
                                 }
@@ -886,7 +1123,7 @@ PanelWindow {
                                     color: modelData.porcentaje >= 85
                                         ? dashboard.colWarning
                                         : dashboard.colText
-                                    font.family: "monospace"
+                                    font.family: Ui.fuente
                                     font.pixelSize: Ui.s(10)
                                 }
 
@@ -896,7 +1133,7 @@ PanelWindow {
                                     text: modelData.usadoGb.toFixed(1) + " / "
                                         + modelData.totalGb.toFixed(1) + " GB"
                                     color: dashboard.colDim
-                                    font.family: "monospace"
+                                    font.family: Ui.fuente
                                     font.pixelSize: Ui.s(9)
                                 }
                             }
@@ -936,8 +1173,10 @@ PanelWindow {
                                 text: "RED" + (dashboard.interfazRed.length > 0
                                     ? " · " + dashboard.interfazRed.toUpperCase()
                                     : " · SIN CONEXIÓN")
+                                    + (dashboard.interfacesRed.length > 1
+                                        ? " · CLIC" : "")
                                 color: dashboard.colMuted
-                                font.family: "monospace"
+                                font.family: Ui.fuente
                                 font.pixelSize: Ui.s(9)
                                 font.letterSpacing: Ui.f(1.0)
                                 elide: Text.ElideRight
@@ -957,7 +1196,7 @@ PanelWindow {
                                 Text {
                                     text: "RX " + dashboard.formatearVelocidad(dashboard.redRx)
                                     color: dashboard.colText
-                                    font.family: "monospace"
+                                    font.family: Ui.fuente
                                     font.pixelSize: Ui.s(9)
                                 }
                             }
@@ -975,7 +1214,7 @@ PanelWindow {
                                 Text {
                                     text: "TX " + dashboard.formatearVelocidad(dashboard.redTx)
                                     color: dashboard.colMuted
-                                    font.family: "monospace"
+                                    font.family: Ui.fuente
                                     font.pixelSize: Ui.s(9)
                                 }
                             }
@@ -998,6 +1237,13 @@ PanelWindow {
                             colorGuia: dashboard.colGuide
                         }
                     }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: dashboard.interfacesRed.length > 1
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: dashboard.cambiarInterfazRed()
+                    }
                 }
 
                 // Aplicaciones en segundo plano (bandeja del sistema)
@@ -1019,7 +1265,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             text: "APLICACIONES EN SEGUNDO PLANO"
                             color: dashboard.colMuted
-                            font.family: "monospace"
+                            font.family: Ui.fuente
                             font.pixelSize: Ui.s(9)
                             font.letterSpacing: Ui.f(1.0)
                         }
@@ -1029,7 +1275,7 @@ PanelWindow {
                                 ? dashboard.bandeja.length + " ACTIVAS"
                                 : "NINGUNA"
                             color: dashboard.colDim
-                            font.family: "monospace"
+                            font.family: Ui.fuente
                             font.pixelSize: Ui.s(8)
                             font.letterSpacing: Ui.f(0.6)
                         }
@@ -1178,7 +1424,7 @@ PanelWindow {
                                             Text {
                                                 text: celdaBandeja.titulo
                                                 color: "#C8B99F"
-                                                font.family: "monospace"
+                                                font.family: Ui.fuente
                                                 font.pixelSize: Ui.s(9)
                                                 font.letterSpacing: Ui.f(0.4)
                                             }
@@ -1189,7 +1435,7 @@ PanelWindow {
                                                     || celdaBandeja.modelData.title
                                                     || ""
                                                 color: "#A49B8C"
-                                                font.family: "monospace"
+                                                font.family: Ui.fuente
                                                 font.pixelSize: Ui.s(8)
                                                 font.letterSpacing: Ui.f(0.3)
                                             }
@@ -1239,7 +1485,7 @@ PanelWindow {
                             anchors.centerIn: parent
                             text: "SIN APLICACIONES EN SEGUNDO PLANO"
                             color: dashboard.colDim
-                            font.family: "monospace"
+                            font.family: Ui.fuente
                             font.pixelSize: Ui.s(8)
                             font.letterSpacing: Ui.f(0.8)
                         }
@@ -1270,7 +1516,7 @@ PanelWindow {
                     Text {
                         text: "ACTIVO " + dashboard.formatearUptime(dashboard.tiempoActivoSeg)
                         color: dashboard.colMuted
-                        font.family: "monospace"
+                        font.family: Ui.fuente
                         font.pixelSize: Ui.s(9)
                         font.letterSpacing: Ui.f(0.5)
                     }
@@ -1284,7 +1530,7 @@ PanelWindow {
                             + " " + dashboard.carga5.toFixed(2)
                             + " " + dashboard.carga15.toFixed(2)
                         color: dashboard.colDim
-                        font.family: "monospace"
+                        font.family: Ui.fuente
                         font.pixelSize: Ui.s(9)
                         font.letterSpacing: Ui.f(0.5)
                     }

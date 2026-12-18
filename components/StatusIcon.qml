@@ -158,7 +158,7 @@ Item {
                 anchors.horizontalCenterOffset: Ui.s(1)
                 text: root.tooltip
                 color: "#C8B99F"
-                font.family: "monospace"
+                font.family: Ui.fuente
                 font.pixelSize: Ui.s(10)
                 font.letterSpacing: Ui.f(0.4)
             }

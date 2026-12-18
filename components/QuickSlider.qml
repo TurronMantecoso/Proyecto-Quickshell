@@ -34,7 +34,7 @@ Item {
         anchors.leftMargin: Ui.s(6)
         text: root.etiqueta
         color: "#A49B8C"
-        font.family: "monospace"
+        font.family: Ui.fuente
         font.pixelSize: Ui.s(9)
         font.letterSpacing: Ui.f(0.8)
     }
@@ -67,7 +67,7 @@ Item {
                 anchors.centerIn: parent
                 text: root.silenciado ? "SIL" : "SON"
                 color: root.silenciado ? "#D19A7D" : "#A49B8C"
-                font.family: "monospace"
+                font.family: Ui.fuente
                 font.pixelSize: Ui.s(8)
                 font.letterSpacing: Ui.f(0.6)
             }
@@ -88,7 +88,7 @@ Item {
                 ? "MUTE"
                 : Math.round(root.valor * 100) + "%"
             color: root.silenciado && root.mostrarSilencio ? "#A65F42" : "#C8B99F"
-            font.family: "monospace"
+            font.family: Ui.fuente
             font.pixelSize: Ui.s(9)
             font.letterSpacing: Ui.f(0.6)
         }

@@ -202,7 +202,7 @@ PanelWindow {
                     Text {
                         text: "NOTIFICACIONES // REGISTRO"
                         color: centro.colText
-                        font.family: "monospace"
+                        font.family: Ui.fuente
                         font.pixelSize: Ui.s(11)
                         font.letterSpacing: Ui.f(1.0)
                     }
@@ -214,7 +214,7 @@ PanelWindow {
                     Text {
                         text: "YORHA // ESC"
                         color: centro.colDim
-                        font.family: "monospace"
+                        font.family: Ui.fuente
                         font.pixelSize: Ui.s(9)
                         font.letterSpacing: Ui.f(1.0)
                     }
@@ -238,7 +238,7 @@ PanelWindow {
                             ? "SIN REGISTROS"
                             : centro.total + (centro.total === 1 ? " NOTIFICACIÓN" : " NOTIFICACIONES")
                         color: centro.colMuted
-                        font.family: "monospace"
+                        font.family: Ui.fuente
                         font.pixelSize: Ui.s(9)
                         font.letterSpacing: Ui.f(0.8)
                     }
@@ -275,7 +275,7 @@ PanelWindow {
                                 : (noMolestarPointer.containsMouse
                                     ? centro.colText
                                     : centro.colMuted)
-                            font.family: "monospace"
+                            font.family: Ui.fuente
                             font.pixelSize: Ui.s(8)
                             font.letterSpacing: Ui.f(0.6)
 
@@ -322,7 +322,7 @@ PanelWindow {
                             color: limpiarPointer.containsMouse
                                 ? centro.colText
                                 : centro.colMuted
-                            font.family: "monospace"
+                            font.family: Ui.fuente
                             font.pixelSize: Ui.s(8)
                             font.letterSpacing: Ui.f(0.6)
 
@@ -398,18 +398,20 @@ PanelWindow {
 
                                 Text {
                                     Layout.fillWidth: true
-                                    text: (fila.notif.appName || "SISTEMA").toUpperCase()
+                                    text: (Ui.unaLinea(fila.notif.appName) || "SISTEMA").toUpperCase()
                                     color: centro.colMuted
-                                    font.family: "monospace"
+                                    font.family: Ui.fuente
                                     font.pixelSize: Ui.s(8)
                                     font.letterSpacing: Ui.f(1.0)
                                     elide: Text.ElideRight
+                                    maximumLineCount: 1
+                                    wrapMode: Text.NoWrap
                                 }
 
                                 Text {
                                     text: centro.textoRelativo(fila.modelData.recibida)
                                     color: centro.colDim
-                                    font.family: "monospace"
+                                    font.family: Ui.fuente
                                     font.pixelSize: Ui.s(8)
                                     font.letterSpacing: Ui.f(0.5)
                                 }
@@ -432,7 +434,7 @@ PanelWindow {
                                         color: descartarPointer.containsMouse
                                             ? centro.colText
                                             : centro.colDim
-                                        font.family: "monospace"
+                                        font.family: Ui.fuente
                                         font.pixelSize: Ui.s(12)
                                     }
 
@@ -449,23 +451,26 @@ PanelWindow {
 
                             Text {
                                 Layout.fillWidth: true
-                                text: fila.notif.summary || "(sin título)"
+                                text: Ui.unaLinea(fila.notif.summary) || "(sin título)"
                                 color: centro.colText
-                                font.family: "monospace"
+                                font.family: Ui.fuente
                                 font.pixelSize: Ui.s(11)
                                 font.letterSpacing: Ui.f(0.4)
-                                wrapMode: Text.Wrap
+                                elide: Text.ElideRight
+                                maximumLineCount: 1
+                                wrapMode: Text.NoWrap
                             }
 
                             Text {
                                 Layout.fillWidth: true
                                 visible: text.length > 0
-                                text: fila.notif.body || ""
+                                text: Ui.unaLinea(fila.notif.body)
                                 color: centro.colMuted
-                                font.family: "monospace"
+                                font.family: Ui.fuente
                                 font.pixelSize: Ui.s(9)
-                                lineHeight: 1.15
-                                wrapMode: Text.Wrap
+                                elide: Text.ElideRight
+                                maximumLineCount: 1
+                                wrapMode: Text.NoWrap
                             }
 
                             // Acciones de la notificación (si las ofrece la app)
@@ -508,7 +513,7 @@ PanelWindow {
                                             color: accionPointer.containsMouse
                                                 ? centro.colText
                                                 : centro.colMuted
-                                            font.family: "monospace"
+                                            font.family: Ui.fuente
                                             font.pixelSize: Ui.s(8)
                                             font.letterSpacing: Ui.f(0.5)
                                         }
@@ -551,7 +556,7 @@ PanelWindow {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: "SIN NOTIFICACIONES"
                                 color: centro.colDim
-                                font.family: "monospace"
+                                font.family: Ui.fuente
                                 font.pixelSize: Ui.s(9)
                                 font.letterSpacing: Ui.f(1.0)
                             }
@@ -572,7 +577,7 @@ PanelWindow {
                         ? centro.noLeidas + " SIN LEER"
                         : "BANDEJA AL DÍA"
                     color: centro.colDim
-                    font.family: "monospace"
+                    font.family: Ui.fuente
                     font.pixelSize: Ui.s(8)
                     font.letterSpacing: Ui.f(0.8)
                 }
