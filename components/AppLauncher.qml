@@ -22,19 +22,24 @@ Rectangle {
     signal closeRequested()
 
     // Paleta YoRHa
-    readonly property color colBackground: "#1C1C1A"
-    readonly property color colPanel: "#232321"
-    readonly property color colHover: "#2A2926"
-    readonly property color colLine: "#5A554D"
-    readonly property color colMuted: "#A49B8C"
-    readonly property color colText: "#C8B99F"
-    readonly property color colAccent: "#A58B65"
-    readonly property color colDim: "#6E6A62"
+    readonly property color colBackground: Theme.colBackground
+    readonly property color colPanel: Theme.colPanel
+    readonly property color colHover: Theme.colHoverSoft
+    readonly property color colLine: Theme.colLine
+    readonly property color colMuted: Theme.colMuted
+    readonly property color colText: Theme.colText
+    readonly property color colAccent: Theme.colAccent
+    readonly property color colDim: Theme.colDim
 
     // Aplicaciones instaladas (entradas .desktop visibles)
     readonly property var entries: DesktopEntries.applications.values
 
-    // Lista filtrada por nombre, comentario o palabra clave
+    // Lista filtrada por nombre, comentario o palabra clave.
+    // Las coincidencias se ordenan por relevancia: primero las del nombre
+    // (exacta, prefijo o contenida) y después las que solo coinciden en
+    // comentario, palabras clave o exec. Así, al buscar "steam", el cliente
+    // Steam aparece primero y no sepultado entre los juegos (cuyo exec es
+    // "steam steam://rungameid/..."). Dentro de cada grupo, alfabético.
     readonly property var filteredApps: {
         var list = entries
         if (!list)
@@ -56,24 +61,41 @@ Rectangle {
             if (entry.icon && root.iconSource(entry) === "")
                 continue
 
-            if (q.length === 0) {
-                out.push(entry)
-                continue
+            var nombre = name.toLowerCase()
+            var score = 0
+
+            if (q.length > 0) {
+                if (nombre === q) {
+                    score = 3
+                } else if (nombre.indexOf(q) === 0) {
+                    score = 2
+                } else if (nombre.indexOf(q) !== -1) {
+                    score = 1
+                } else {
+                    var haystack = (nombre + " " + String(entry.genericName || "").toLowerCase()
+                        + " " + String(entry.comment || "").toLowerCase()
+                        + " " + String(entry.execString || "").toLowerCase())
+                    if (entry.keywords && entry.keywords.length)
+                        haystack += " " + String(entry.keywords.join(" ")).toLowerCase()
+
+                    if (haystack.indexOf(q) === -1)
+                        continue
+                }
             }
 
-            var haystack = (name + " " + String(entry.genericName || "") + " "
-                + String(entry.comment || "") + " " + String(entry.execString || "")).toLowerCase()
-            if (entry.keywords && entry.keywords.length)
-                haystack += " " + String(entry.keywords.join(" ")).toLowerCase()
-
-            if (haystack.indexOf(q) !== -1)
-                out.push(entry)
+            out.push({ entry: entry, score: score })
         }
 
         out.sort(function(a, b) {
-            return String(a.name).localeCompare(String(b.name))
+            if (a.score !== b.score)
+                return b.score - a.score
+            return String(a.entry.name).localeCompare(String(b.entry.name))
         })
-        return out
+
+        var resultado = []
+        for (var j = 0; j < out.length; j++)
+            resultado.push(out[j].entry)
+        return resultado
     }
 
     onFilteredAppsChanged: {
@@ -234,7 +256,7 @@ Rectangle {
         anchors.leftMargin: Ui.s(20)
         anchors.rightMargin: Ui.s(20)
         height: Math.max(1, Ui.s(1))
-        color: "#3A3833"
+        color: Theme.colSoftLine
     }
 
     // Campo de búsqueda
@@ -279,7 +301,7 @@ Rectangle {
             verticalAlignment: TextInput.AlignVCenter
             color: colText
             selectionColor: colAccent
-            selectedTextColor: "#171717"
+            selectedTextColor: Theme.colBar
             font.family: Ui.fuente
             font.pixelSize: Ui.s(14)
             clip: true
@@ -366,7 +388,7 @@ Rectangle {
                 radius: Ui.s(1)
                 color: cell.selected
                     ? root.colHover
-                    : (pointer.containsMouse ? "#20201E" : "transparent")
+                    : (pointer.containsMouse ? Theme.colPanelAlt : "transparent")
                 border.width: Math.max(1, Ui.s(1))
                 border.color: cell.selected
                     ? root.colAccent
@@ -485,7 +507,7 @@ Rectangle {
             anchors.left: parent.left
             anchors.right: parent.right
             height: Math.max(1, Ui.s(1))
-            color: "#3A3833"
+            color: Theme.colSoftLine
         }
 
         Text {
