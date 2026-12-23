@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Lanzador de waypaper con cambio automático de backend.
+#
+# waypaper filtra la cuadrícula según su backend: awww solo muestra imágenes y
+# mpvpaper muestra imágenes y vídeos. Este lanzador pone mpvpaper mientras la
+# ventana está abierta para que aparezcan ambos tipos; al cerrar, deja el
+# backend acorde al fondo actual (awww para imagen, mpvpaper para vídeo).
+# El cambio real de procesos lo hace scripts/wallpaper-post al elegir fondo.
+#
+# Con argumentos (--restore, --list, ...) se ejecuta waypaper sin cambios.
+
+set -u
+
+# Resolver el enlace (~/.local/bin/waypaper) para localizar los scripts del
+# repositorio junto a este archivo, no en ~/.local/bin.
+self="$(readlink -f -- "${BASH_SOURCE[0]}" 2>/dev/null || printf '%s' "${BASH_SOURCE[0]}")"
+SCRIPT_DIR="$(cd "$(dirname "$self")" && pwd -P)"
+backend_helper="$SCRIPT_DIR/wallpaper-backend"
+
+# Busca el binario real de waypaper evitando este lanzador si está enlazado
+# como ~/.local/bin/waypaper.
+real=""
+IFS=':' read -r -a dirs <<< "${PATH:-}"
+for dir in "${dirs[@]}"; do
+    [ -n "$dir" ] || dir="."
+    cand="$dir/waypaper"
+    [ -x "$cand" ] || continue
+    cand_real="$(readlink -f -- "$cand" 2>/dev/null || printf '%s' "$cand")"
+    [ "$cand_real" = "$self" ] && continue
+    real="$cand"
+    break
+done
+
+if [ -z "$real" ]; then
+    for cand in /usr/bin/waypaper /usr/local/bin/waypaper /bin/waypaper; do
+        [ -x "$cand" ] || continue
+        cand_real="$(readlink -f -- "$cand" 2>/dev/null || printf '%s' "$cand")"
+        [ "$cand_real" = "$self" ] && continue
+        real="$cand"
+        break
+    done
+fi
+
+if [ -z "$real" ]; then
+    echo "waypaper-open: waypaper no está instalado" >&2
+    exit 1
+fi
+
+# Con argumentos no se altera la configuración (salvo --restore, que debe usar
+# el backend real del fondo actual).
+if [ "$#" -gt 0 ]; then
+    if [ "${1:-}" = "--restore" ] && [ -x "$backend_helper" ]; then
+        actual="$("$backend_helper" actual 2>/dev/null || true)"
+        case "$actual" in
+            awww|mpvpaper)
+                "$backend_helper" set "$actual" >/dev/null 2>&1 || true
+                ;;
+        esac
+    fi
+    exec "$real" "$@"
+fi
+
+# Solo automatizamos si el usuario trabaja con awww/mpvpaper.
+config_backend="$("$backend_helper" config 2>/dev/null || true)"
+case "$config_backend" in
+    awww|mpvpaper)
+        ;;
+    *)
+        exec "$real"
+        ;;
+esac
+
+# mpvpaper lista imágenes y vídeos: así la cuadrícula muestra ambos.
+"$backend_helper" set mpvpaper >/dev/null 2>&1 || true
+
+restaurar_backend() {
+    local actual
+    actual="$("$backend_helper" actual 2>/dev/null || true)"
+    case "$actual" in
+        awww|mpvpaper)
+            "$backend_helper" set "$actual" >/dev/null 2>&1 || true
+            ;;
+    esac
+}
+trap restaurar_backend EXIT
+
+"$real"

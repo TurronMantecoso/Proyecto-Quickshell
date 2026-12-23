@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+# Consulta o fija el backend de waypaper según el tipo de fondo.
+# Uso:
+#   wallpaper-backend config        backend guardado en config.ini/state.ini
+#   wallpaper-backend actual        backend que corresponde al fondo actual
+#   wallpaper-backend set <valor>   fija backend (awww | mpvpaper)
+#
+# La configuración de waypaper es la fuente de verdad; este script solo lee o
+# actualiza la línea `backend` sin tocar el resto del archivo.
+
+set -u
+
+accion="${1:-actual}"
+valor="${2:-}"
+
+python3 - "$accion" "$valor" <<'PY'
+import configparser
+import os
+import pathlib
+import re
+import sys
+
+accion = sys.argv[1] if len(sys.argv) > 1 else "actual"
+valor = sys.argv[2] if len(sys.argv) > 2 else ""
+
+VIDEO_EXT = {
+    ".webm", ".mkv", ".flv", ".vob", ".ogv", ".ogg", ".rrc", ".gifv",
+    ".mng", ".mov", ".avi", ".qt", ".wmv", ".yuv", ".rm", ".asf",
+    ".amv", ".mp4", ".m4p", ".m4v", ".mpg", ".mp2", ".mpeg", ".mpe",
+    ".mpv", ".svi", ".3gp", ".3g2", ".mxf", ".roq", ".nsv", ".f4v",
+    ".f4p", ".f4a", ".f4b", ".mod", ".m2ts", ".mts", ".ts",
+}
+
+home = pathlib.Path(os.environ.get("HOME", ""))
+config_home = pathlib.Path(os.environ.get("XDG_CONFIG_HOME", home / ".config"))
+state_home = pathlib.Path(os.environ.get("XDG_STATE_HOME", home / ".local" / "state"))
+config_file = config_home / "waypaper" / "config.ini"
+state_file = state_home / "waypaper" / "state.ini"
+
+cfg = configparser.ConfigParser(interpolation=None)
+cfg.read(config_file, "utf-8")
+if not cfg.has_section("Settings"):
+    cfg.add_section("Settings")
+
+use_xdg_state = False
+if cfg.has_option("Settings", "use_xdg_state"):
+    use_xdg_state = cfg.getboolean("Settings", "use_xdg_state", fallback=False)
+
+parser = cfg
+section = "Settings"
+if use_xdg_state:
+    state = configparser.ConfigParser(interpolation=None)
+    if state_file.exists():
+        state.read(state_file, "utf-8")
+    if state.has_section("State"):
+        parser = state
+        section = "State"
+
+backend = parser.get(section, "backend", fallback="").strip()
+wallpapers_raw = parser.get(section, "wallpaper", fallback="", raw=True)
+wallpapers = [w.strip() for w in wallpapers_raw.split("\n") if w.strip()] if wallpapers_raw else []
+
+if not backend:
+    backend = cfg.get("Settings", "backend", fallback="awww").strip() or "awww"
+
+if backend in ("awww", "mpvpaper"):
+    if any(pathlib.Path(w).expanduser().suffix.lower() in VIDEO_EXT for w in wallpapers):
+        actual = "mpvpaper"
+    elif wallpapers:
+        actual = "awww"
+    else:
+        actual = backend
+else:
+    actual = backend
+
+
+def set_backend(path, section_name, new_backend):
+    lines = path.read_text("utf-8").splitlines() if path.exists() else []
+    section_re = re.compile(r"^\s*\[([^\]]+)\]\s*$")
+    key_re = re.compile(r"^(\s*backend\s*=\s*).*$", re.IGNORECASE)
+
+    salida = []
+    actual_section = None
+    section_found = False
+    key_found = False
+    insert_at = None
+
+    for line in lines:
+        match = section_re.match(line)
+        if match:
+            if actual_section == section_name and not key_found and insert_at is None:
+                insert_at = len(salida)
+            actual_section = match.group(1).strip()
+            if actual_section == section_name:
+                section_found = True
+            salida.append(line)
+            if actual_section == section_name and insert_at is None:
+                insert_at = len(salida)
+            continue
+
+        if actual_section == section_name and key_re.match(line):
+            salida.append(key_re.sub(lambda m: m.group(1) + new_backend, line, count=1))
+            key_found = True
+            continue
+
+        salida.append(line)
+
+    if not section_found:
+        if salida and salida[-1].strip():
+            salida.append("")
+        salida.append(f"[{section_name}]")
+        salida.append(f"backend = {new_backend}")
+    elif not key_found:
+        if insert_at is None:
+            insert_at = len(salida)
+        salida.insert(insert_at, f"backend = {new_backend}")
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(salida) + "\n", "utf-8")
+
+
+if accion == "config":
+    print(backend)
+elif accion == "actual":
+    print(actual)
+elif accion == "set":
+    if valor not in ("awww", "mpvpaper"):
+        print("wallpaper-backend: valor inválido (usa awww o mpvpaper)", file=sys.stderr)
+        sys.exit(2)
+    if use_xdg_state:
+        set_backend(state_file, "State", valor)
+    else:
+        set_backend(config_file, "Settings", valor)
+else:
+    print("Uso: wallpaper-backend config|actual|set <awww|mpvpaper>", file=sys.stderr)
+    sys.exit(2)
+PY

@@ -24,7 +24,7 @@ PanelWindow {
             descripcion: "BLOQUEAR SESIÓN",
             peligro: false,
             confirmar: false,
-            comando: ["loginctl", "lock-session"]
+            comando: [Quickshell.shellPath("scripts/lock-session")]
         },
         {
             id: "suspend",
@@ -67,16 +67,16 @@ PanelWindow {
     signal closeRequested()
 
     // Paleta YoRHa
-    readonly property color colBackground: "#1C1C1A"
-    readonly property color colPanel: "#232321"
-    readonly property color colLine: "#5A554D"
-    readonly property color colSoftLine: "#3A3833"
-    readonly property color colText: "#C8B99F"
-    readonly property color colMuted: "#A49B8C"
-    readonly property color colAccent: "#A58B65"
-    readonly property color colDim: "#6E6A62"
-    readonly property color colWarning: "#A65F42"
-    readonly property color colHover: "#2E2C28"
+    readonly property color colBackground: Theme.colBackground
+    readonly property color colPanel: Theme.colPanel
+    readonly property color colLine: Theme.colLine
+    readonly property color colSoftLine: Theme.colSoftLine
+    readonly property color colText: Theme.colText
+    readonly property color colMuted: Theme.colMuted
+    readonly property color colAccent: Theme.colAccent
+    readonly property color colDim: Theme.colDim
+    readonly property color colWarning: Theme.colWarning
+    readonly property color colHover: Theme.colHover
 
     visible: open || cerrando
     color: "transparent"
@@ -311,7 +311,7 @@ PanelWindow {
                             Layout.preferredHeight: Ui.s(40)
 
                             color: esperaConfirmar
-                                ? "#2E2420"
+                                ? Theme.colPowerHover
                                 : (filaPointer.containsMouse || esSeleccionada
                                     ? menu.colHover
                                     : "transparent")

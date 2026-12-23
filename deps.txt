@@ -4,7 +4,6 @@
 
 # Núcleo: barra, audio, red, batería, notificaciones y panel de ajustes
 core quickshell
-core qt6-multimedia
 core pipewire
 core wireplumber
 core networkmanager
@@ -15,9 +14,19 @@ core power-profiles-daemon
 core libnotify
 core papirus-icon-theme
 core gtk3
+core hyprlock
+core hypridle
 # Tulasi.Noir (tema principal de iconos) se instala en ~/.local/share/icons
 # clonando https://github.com/ShringarStudio/Tulasi.Noir; papirus-icon-theme
 # es su respaldo (fallback).
+
+# Fondo de pantalla: waypaper elige el backend, awww aplica imágenes y
+# mpvpaper aplica vídeos. socat permite a waypaper cambiar de vídeo con
+# mpvpaper ya en marcha (IPC). En Arch puro, mpvpaper puede estar en AUR.
+optional waypaper
+optional awww
+optional mpvpaper
+optional socat
 
 # Opcionales: portapapeles, capturas de pantalla y reproductor
 optional cliphist

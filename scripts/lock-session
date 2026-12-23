@@ -1,0 +1,16 @@
+#!/bin/sh
+# Bloquea la sesión con hyprlock evitando instancias duplicadas.
+# Uso: lock-session
+# Fuente única para el menú de energía, ajustes rápidos, SUPER + L e hypridle.
+if pidof hyprlock >/dev/null 2>&1; then
+    exit 0
+fi
+if command -v hyprlock >/dev/null 2>&1; then
+    exec hyprlock
+fi
+# Respaldo si hyprlock no está instalado: pide a logind el bloqueo
+# (lo atenderá hypridle si está en ejecución).
+if command -v loginctl >/dev/null 2>&1; then
+    exec loginctl lock-session
+fi
+exit 1

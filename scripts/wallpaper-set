@@ -1,0 +1,190 @@
+#!/usr/bin/env bash
+# Fija un fondo para todas las pantallas y lo aplica.
+# Uso: wallpaper-set <ruta>
+#
+# - Elige awww para imágenes y mpvpaper para vídeos automáticamente.
+# - Conserva waypaper como fuente de verdad (config.ini o state.ini).
+# - Fuerza monitors = All y un único wallpaper, para que ambas pantallas
+#   compartan siempre el mismo fondo y el mismo backend.
+# - Tras actualizar la configuración llama a scripts/wallpaper-restore, que
+#   limpia el backend anterior y aplica el cambio.
+
+set -u
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+ruta="${1:-}"
+
+if [ -z "$ruta" ]; then
+    echo "Uso: wallpaper-set <ruta>" >&2
+    exit 2
+fi
+
+if [ "$#" -gt 1 ]; then
+    echo "Uso: wallpaper-set <ruta>" >&2
+    exit 2
+fi
+
+if [ ! -f "$ruta" ]; then
+    echo "wallpaper-set: el archivo no existe: $ruta" >&2
+    exit 1
+fi
+
+python3 - "$ruta" <<'PY'
+import configparser
+import os
+import pathlib
+import re
+import sys
+
+VIDEO_EXT = {
+    ".webm", ".mkv", ".flv", ".vob", ".ogv", ".ogg", ".rrc", ".gifv",
+    ".mng", ".mov", ".avi", ".qt", ".wmv", ".yuv", ".rm", ".asf",
+    ".amv", ".mp4", ".m4p", ".m4v", ".mpg", ".mp2", ".mpeg", ".mpe",
+    ".mpv", ".svi", ".3gp", ".3g2", ".mxf", ".roq", ".nsv", ".f4v",
+    ".f4p", ".f4a", ".f4b", ".mod", ".m2ts", ".mts", ".ts",
+}
+
+IMAGE_EXT = {
+    ".gif", ".jpg", ".jpeg", ".png", ".webp", ".bmp", ".pnm", ".tiff",
+    ".tif", ".avif", ".jxl",
+}
+
+path = pathlib.Path(sys.argv[1]).expanduser()
+try:
+    path = pathlib.Path(os.path.abspath(str(path)))
+except OSError as exc:
+    print(f"wallpaper-set: ruta inválida: {exc}", file=sys.stderr)
+    sys.exit(1)
+
+if not path.is_file():
+    print(f"wallpaper-set: el archivo no existe: {path}", file=sys.stderr)
+    sys.exit(1)
+
+suffix = path.suffix.lower()
+if suffix in VIDEO_EXT:
+    backend = "mpvpaper"
+elif suffix in IMAGE_EXT:
+    backend = "awww"
+else:
+    print(f"wallpaper-set: formato no soportado: {path.suffix or '(sin extensión)'}", file=sys.stderr)
+    sys.exit(4)
+
+home = pathlib.Path(os.environ.get("HOME", ""))
+config_home = pathlib.Path(os.environ.get("XDG_CONFIG_HOME", home / ".config"))
+state_home = pathlib.Path(os.environ.get("XDG_STATE_HOME", home / ".local" / "state"))
+config_file = config_home / "waypaper" / "config.ini"
+state_file = state_home / "waypaper" / "state.ini"
+
+cfg = configparser.ConfigParser(interpolation=None)
+cfg.read(config_file, "utf-8")
+if not cfg.has_section("Settings"):
+    cfg.add_section("Settings")
+
+use_state = cfg.getboolean("Settings", "use_xdg_state", fallback=False)
+if use_state:
+    state = configparser.ConfigParser(interpolation=None)
+    if state_file.exists():
+        state.read(state_file, "utf-8")
+    if not state.has_section("State"):
+        state.add_section("State")
+    write_file, write_section = state_file, "State"
+else:
+    state = None
+    write_file, write_section = config_file, "Settings"
+
+
+def shorten(value):
+    try:
+        p = pathlib.Path(value).expanduser()
+        p_abs = pathlib.Path(os.path.abspath(str(p)))
+        if p_abs.is_relative_to(home):
+            return "~" + str(p_abs)[len(str(home)):]
+        return str(p_abs)
+    except (OSError, ValueError):
+        return str(value)
+
+
+def format_key(key, value):
+    values = str(value).split("\n")
+    out = [f"{key} = {values[0]}"]
+    for extra in values[1:]:
+        out.append(f"\t{extra}")
+    return out
+
+
+def update_file(file_path, section_name, updates):
+    lines = file_path.read_text("utf-8").splitlines() if file_path.exists() else []
+    section_re = re.compile(r"^\s*\[([^\]]+)\]\s*$")
+    key_re = re.compile(r"^(\s*)([^#;\s][^=:]*?)\s*=\s*(.*)$")
+
+    sec_start = None
+    sec_end = len(lines)
+    for idx, line in enumerate(lines):
+        match = section_re.match(line)
+        if match:
+            if sec_start is not None:
+                sec_end = idx
+                break
+            if match.group(1).strip() == section_name:
+                sec_start = idx
+
+    if sec_start is None:
+        if lines and lines[-1].strip():
+            lines.append("")
+        lines.append(f"[{section_name}]")
+        for key, value in updates.items():
+            lines.extend(format_key(key, value))
+        file_path.parent.mkdir(parents=True, exist_ok=True)
+        file_path.write_text("\n".join(lines) + "\n", "utf-8")
+        return
+
+    pending = {key.lower(): (key, str(value)) for key, value in updates.items()}
+    handled = set()
+    body = []
+    i = sec_start + 1
+    while i < sec_end:
+        line = lines[i]
+        match = key_re.match(line)
+        if match:
+            key = match.group(2).strip().lower()
+            if key in pending and key not in handled:
+                original_key, value = pending[key]
+                body.extend(format_key(original_key, value))
+                handled.add(key)
+                i += 1
+                while i < sec_end and lines[i][:1] in (" ", "\t") and lines[i].strip() != "":
+                    i += 1
+                continue
+        body.append(line)
+        i += 1
+
+    for key, (original_key, value) in pending.items():
+        if key not in handled:
+            body.extend(format_key(original_key, value))
+
+    new_lines = lines[:sec_start + 1] + body + lines[sec_end:]
+    file_path.parent.mkdir(parents=True, exist_ok=True)
+    file_path.write_text("\n".join(new_lines) + "\n", "utf-8")
+
+
+updates = {
+    "backend": backend,
+    "monitors": "All",
+    "wallpaper": shorten(str(path)),
+}
+
+# En modo state, waypaper espera también la carpeta en [State].
+if use_state:
+    folder_cfg = cfg.get("Settings", "folder", fallback="").strip()
+    if folder_cfg and not state.has_option("State", "folder"):
+        updates["folder"] = folder_cfg
+
+update_file(write_file, write_section, updates)
+PY
+rc=$?
+
+if [ "$rc" -ne 0 ]; then
+    exit "$rc"
+fi
+
+exec "$SCRIPT_DIR/wallpaper-restore"

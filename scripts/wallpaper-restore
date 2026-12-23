@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Restaura el fondo configurado en waypaper.
+# Evita que awww y mpvpaper compitan por la capa de fondo:
+#   - vídeo (mpvpaper): retira los fondos estáticos y omite el post_command,
+#     que volvería a levantar awww;
+#   - imagen (awww): retira mpvpaper, asegura el daemon y conserva el
+#     post_command del usuario (paleta de otras apps).
+# Uso: wallpaper-restore
+
+set -u
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+
+if ! command -v waypaper >/dev/null 2>&1; then
+    echo "wallpaper-restore: waypaper no está instalado" >&2
+    exit 1
+fi
+
+estado="$("$SCRIPT_DIR/wallpaper-status" 2>/dev/null)" || {
+    echo "wallpaper-restore: no se pudo leer el estado de waypaper" >&2
+    exit 1
+}
+
+if printf '%s' "$estado" | grep -q '"backend"[[:space:]]*:[[:space:]]*"mpvpaper"'; then
+    if ! command -v mpvpaper >/dev/null 2>&1; then
+        echo "wallpaper-restore: el backend es mpvpaper pero mpvpaper no está instalado" >&2
+        exit 1
+    fi
+    "$SCRIPT_DIR/wallpaper-backend" set mpvpaper >/dev/null 2>&1 || true
+    pkill -x awww-daemon 2>/dev/null || true
+    pkill -x swww-daemon 2>/dev/null || true
+    exec waypaper --restore --no-post-command
+fi
+
+pkill -x mpvpaper 2>/dev/null || true
+
+if printf '%s' "$estado" | grep -q '"backend"[[:space:]]*:[[:space:]]*"awww"'; then
+    "$SCRIPT_DIR/wallpaper-backend" set awww >/dev/null 2>&1 || true
+    if ! pgrep -x awww-daemon >/dev/null 2>&1 && command -v awww-daemon >/dev/null 2>&1; then
+        setsid awww-daemon >/dev/null 2>&1 < /dev/null &
+        sleep 0.4
+    fi
+fi
+
+exec waypaper --restore

@@ -16,7 +16,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Ui.s(1)
-        color: pointer.containsMouse ? "#262522" : "transparent"
+        color: pointer.containsMouse ? Theme.colPanelHover : "transparent"
 
         Behavior on color {
             ColorAnimation { duration: 110 }
@@ -34,7 +34,7 @@ Item {
         Text {
             width: parent.width
             text: root.etiqueta
-            color: root.activo ? "#C8B99F" : "#A49B8C"
+            color: root.activo ? Theme.colText : Theme.colMuted
             elide: Text.ElideRight
             font.family: Ui.fuente
             font.pixelSize: Ui.s(10)
@@ -45,7 +45,7 @@ Item {
             visible: root.detalle.length > 0
             width: parent.width
             text: root.detalle
-            color: "#6E6A62"
+            color: Theme.colDim
             elide: Text.ElideRight
             font.family: Ui.fuente
             font.pixelSize: Ui.s(8)
@@ -65,9 +65,9 @@ Item {
         height: Ui.s(16)
         radius: Ui.s(2)
 
-        color: root.activo ? "#A58B65" : "#2A2926"
+        color: root.activo ? Theme.colAccent : Theme.colHoverSoft
         border.width: Math.max(1, Ui.s(1))
-        border.color: root.activo ? "#C8B99F" : "#5A554D"
+        border.color: root.activo ? Theme.colText : Theme.colLine
 
         Behavior on color {
             ColorAnimation { duration: 130 }
@@ -85,7 +85,7 @@ Item {
             x: root.activo ? parent.width - width - Ui.s(2) : Ui.s(2)
             radius: Ui.s(1)
 
-            color: root.activo ? "#1C1C1A" : "#8F887B"
+            color: root.activo ? Theme.colBackground : Theme.colMutedDim
 
             Behavior on x {
                 NumberAnimation {

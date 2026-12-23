@@ -5,8 +5,6 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
-import Quickshell.Services.SystemTray
-import Quickshell.Widgets
 import "../components"
 
 // Panel de diagnóstico del sistema, estilo YoRHa.
@@ -58,9 +56,6 @@ PanelWindow {
     property real txAnterior: -1
     property real tiempoAnterior: 0
 
-    // Iconos de aplicaciones que siguen ejecutándose en segundo plano
-    readonly property var bandeja: SystemTray.items.values
-
     readonly property bool redEsWifi: {
         for (var i = 0; i < interfacesRed.length; i++) {
             if (interfacesRed[i].nombre === interfazRed)
@@ -77,17 +72,17 @@ PanelWindow {
     signal closeRequested()
 
     // Paleta YoRHa (misma que AppLauncher)
-    readonly property color colBackground: "#1C1C1A"
-    readonly property color colPanel: "#20201E"
-    readonly property color colLine: "#5A554D"
-    readonly property color colSoftLine: "#3A3833"
-    readonly property color colMuted: "#A49B8C"
-    readonly property color colText: "#C8B99F"
-    readonly property color colAccent: "#A58B65"
-    readonly property color colDim: "#6E6A62"
-    readonly property color colTrack: "#3A3833"
-    readonly property color colWarning: "#A65F42"
-    readonly property color colGuide: "#2E2C28"
+    readonly property color colBackground: Theme.colBackground
+    readonly property color colPanel: Theme.colPanelAlt
+    readonly property color colLine: Theme.colLine
+    readonly property color colSoftLine: Theme.colSoftLine
+    readonly property color colMuted: Theme.colMuted
+    readonly property color colText: Theme.colText
+    readonly property color colAccent: Theme.colAccent
+    readonly property color colDim: Theme.colDim
+    readonly property color colTrack: Theme.colTrack
+    readonly property color colWarning: Theme.colWarning
+    readonly property color colGuide: Theme.colGuide
 
     visible: open || cerrando
     color: "transparent"
@@ -610,8 +605,8 @@ PanelWindow {
         id: barra
 
         property real valor: 0
-        property color colorLleno: "#A58B65"
-        property color colorVacio: "#3A3833"
+        property color colorLleno: Theme.colAccent
+        property color colorVacio: Theme.colSoftLine
         property int segmentos: 20
 
         spacing: Ui.s(2)
@@ -1243,252 +1238,6 @@ PanelWindow {
                         enabled: dashboard.interfacesRed.length > 1
                         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                         onClicked: dashboard.cambiarInterfazRed()
-                    }
-                }
-
-                // Aplicaciones en segundo plano (bandeja del sistema)
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: Ui.s(6)
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Ui.s(6)
-
-                        Rectangle {
-                            Layout.preferredWidth: Ui.s(3)
-                            Layout.preferredHeight: Ui.s(10)
-                            color: dashboard.colAccent
-                        }
-
-                        Text {
-                            Layout.fillWidth: true
-                            text: "APLICACIONES EN SEGUNDO PLANO"
-                            color: dashboard.colMuted
-                            font.family: Ui.fuente
-                            font.pixelSize: Ui.s(9)
-                            font.letterSpacing: Ui.f(1.0)
-                        }
-
-                        Text {
-                            text: dashboard.bandeja.length > 0
-                                ? dashboard.bandeja.length + " ACTIVAS"
-                                : "NINGUNA"
-                            color: dashboard.colDim
-                            font.family: Ui.fuente
-                            font.pixelSize: Ui.s(8)
-                            font.letterSpacing: Ui.f(0.6)
-                        }
-                    }
-
-                    Flow {
-                        Layout.fillWidth: true
-                        spacing: Ui.s(6)
-
-                        Repeater {
-                            model: dashboard.bandeja
-
-                            delegate: Rectangle {
-                                id: celdaBandeja
-
-                                required property var modelData
-
-                                readonly property string titulo: modelData.tooltipTitle
-                                    || modelData.title
-                                    || modelData.id
-                                    || "APLICACIÓN"
-
-                                width: Ui.s(34)
-                                height: Ui.s(34)
-
-                                color: pointerBandeja.containsMouse
-                                    || menuBandeja.visible
-                                    ? "#2E2C28"
-                                    : dashboard.colPanel
-                                radius: Ui.s(2)
-                                border.width: Math.max(1, Ui.s(1))
-                                border.color: pointerBandeja.containsMouse
-                                    || menuBandeja.visible
-                                    ? dashboard.colAccent
-                                    : dashboard.colSoftLine
-
-                                Behavior on color {
-                                    ColorAnimation { duration: 110 }
-                                }
-                                Behavior on border.color {
-                                    ColorAnimation { duration: 110 }
-                                }
-
-                                IconImage {
-                                    id: iconoBandeja
-
-                                    anchors.centerIn: parent
-                                    implicitSize: Ui.s(20)
-                                    width: Ui.s(20)
-                                    height: Ui.s(20)
-                                    source: celdaBandeja.modelData.icon
-                                }
-
-                                TrayMenu {
-                                    id: menuBandeja
-
-                                    menuHandle: celdaBandeja.modelData.menu
-                                    ancla: iconoBandeja
-                                }
-
-                                MouseArea {
-                                    id: pointerBandeja
-
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    acceptedButtons: Qt.LeftButton
-                                        | Qt.RightButton
-                                        | Qt.MiddleButton
-                                    cursorShape: Qt.PointingHandCursor
-
-                                    onClicked: function(event) {
-                                        var elemento = celdaBandeja.modelData
-                                        if (!elemento)
-                                            return
-
-                                        if (event.button === Qt.LeftButton) {
-                                            if (elemento.onlyMenu && elemento.hasMenu) {
-                                                menuBandeja.open()
-                                            } else {
-                                                elemento.activate()
-                                            }
-                                        } else if (event.button === Qt.RightButton) {
-                                            if (elemento.hasMenu)
-                                                menuBandeja.open()
-                                        } else if (event.button === Qt.MiddleButton) {
-                                            elemento.secondaryActivate()
-                                        }
-                                    }
-
-                                    onWheel: function(wheel) {
-                                        var elemento = celdaBandeja.modelData
-                                        if (elemento) {
-                                            elemento.scroll(
-                                                wheel.angleDelta.y,
-                                                wheel.angleDelta.x > wheel.angleDelta.y
-                                            )
-                                        }
-                                    }
-                                }
-
-                                // Tooltip del elemento
-                                PopupWindow {
-                                    id: tooltipBandeja
-
-                                    visible: false
-                                    color: "transparent"
-
-                                    anchor.item: celdaBandeja
-                                    anchor.edges: Edges.Top | Edges.Right
-                                    anchor.gravity: Edges.Top | Edges.Left
-                                    anchor.margins.bottom: Ui.s(4)
-
-                                    implicitWidth: tipBandeja.implicitWidth
-                                    implicitHeight: tipBandeja.implicitHeight
-
-                                    Rectangle {
-                                        id: tipBandeja
-
-                                        anchors.fill: parent
-                                        implicitWidth: Math.max(
-                                            Ui.s(90),
-                                            tipColumna.implicitWidth + Ui.s(16)
-                                        )
-                                        implicitHeight: tipColumna.implicitHeight + Ui.s(10)
-
-                                        color: "#1C1C1A"
-                                        border.width: Math.max(1, Ui.s(1))
-                                        border.color: "#5A554D"
-                                        radius: Ui.s(1)
-
-                                        Rectangle {
-                                            anchors.left: parent.left
-                                            anchors.top: parent.top
-                                            anchors.bottom: parent.bottom
-                                            width: Ui.s(2)
-                                            color: "#A58B65"
-                                        }
-
-                                        Column {
-                                            id: tipColumna
-
-                                            anchors.centerIn: parent
-                                            anchors.horizontalCenterOffset: Ui.s(1)
-                                            spacing: Ui.s(2)
-
-                                            Text {
-                                                text: celdaBandeja.titulo
-                                                color: "#C8B99F"
-                                                font.family: Ui.fuente
-                                                font.pixelSize: Ui.s(9)
-                                                font.letterSpacing: Ui.f(0.4)
-                                            }
-
-                                            Text {
-                                                visible: text.length > 0
-                                                text: celdaBandeja.modelData.tooltipDescription
-                                                    || celdaBandeja.modelData.title
-                                                    || ""
-                                                color: "#A49B8C"
-                                                font.family: Ui.fuente
-                                                font.pixelSize: Ui.s(8)
-                                                font.letterSpacing: Ui.f(0.3)
-                                            }
-                                        }
-                                    }
-                                }
-
-                                Timer {
-                                    id: mostrarTipBandeja
-
-                                    interval: 300
-                                    repeat: false
-
-                                    onTriggered: {
-                                        if (pointerBandeja.containsMouse && !menuBandeja.visible)
-                                            tooltipBandeja.visible = true
-                                    }
-                                }
-
-                                Connections {
-                                    target: pointerBandeja
-
-                                    function onEntered() {
-                                        mostrarTipBandeja.restart()
-                                    }
-
-                                    function onExited() {
-                                        mostrarTipBandeja.stop()
-                                        tooltipBandeja.visible = false
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    Rectangle {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Ui.s(40)
-                        visible: dashboard.bandeja.length === 0
-
-                        color: dashboard.colPanel
-                        radius: Ui.s(2)
-                        border.width: Math.max(1, Ui.s(1))
-                        border.color: dashboard.colSoftLine
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: "SIN APLICACIONES EN SEGUNDO PLANO"
-                            color: dashboard.colDim
-                            font.family: Ui.fuente
-                            font.pixelSize: Ui.s(8)
-                            font.letterSpacing: Ui.f(0.8)
-                        }
                     }
                 }
 

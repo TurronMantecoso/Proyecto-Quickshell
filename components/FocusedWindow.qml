@@ -290,14 +290,14 @@ RowLayout {
         visible: !iconoApp.visible && focusedWindow.tieneVentana
         color: "transparent"
         border.width: Math.max(1, Ui.s(1))
-        border.color: "#5A554D"
+        border.color: Theme.colLine
         radius: Ui.s(1)
 
         Text {
             anchors.centerIn: parent
 
             text: focusedWindow.iniciales
-            color: "#C8B99F"
+            color: Theme.colText
             font.family: Ui.fuente
             font.pixelSize: Ui.s(10)
             font.letterSpacing: Ui.f(0.5)
@@ -313,7 +313,7 @@ RowLayout {
             Layout.fillWidth: true
 
             text: focusedWindow.titulo
-            color: "#C8B99F"
+            color: Theme.colText
             font.family: Ui.fuente
             font.pixelSize: Ui.s(Qt.application.font.pixelSize > 0 ? Qt.application.font.pixelSize : 12)
 
@@ -325,7 +325,7 @@ RowLayout {
             Layout.fillWidth: true
 
             text: focusedWindow.nombreAplicacion.toUpperCase()
-            color: "#A49B8C"
+            color: Theme.colMuted
             font.family: Ui.fuente
             font.pixelSize: Ui.s(10)
             font.letterSpacing: Ui.f(0.6)

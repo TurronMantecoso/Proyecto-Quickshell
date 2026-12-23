@@ -28,15 +28,15 @@ PanelWindow {
     signal noMolestarRequested(bool valor)
 
     // Paleta YoRHa
-    readonly property color colBackground: "#1C1C1A"
-    readonly property color colPanel: "#232321"
-    readonly property color colLine: "#5A554D"
-    readonly property color colSoftLine: "#3A3833"
-    readonly property color colText: "#C8B99F"
-    readonly property color colMuted: "#A49B8C"
-    readonly property color colAccent: "#A58B65"
-    readonly property color colDim: "#6E6A62"
-    readonly property color colWarning: "#A65F42"
+    readonly property color colBackground: Theme.colBackground
+    readonly property color colPanel: Theme.colPanel
+    readonly property color colLine: Theme.colLine
+    readonly property color colSoftLine: Theme.colSoftLine
+    readonly property color colText: Theme.colText
+    readonly property color colMuted: Theme.colMuted
+    readonly property color colAccent: Theme.colAccent
+    readonly property color colDim: Theme.colDim
+    readonly property color colWarning: Theme.colWarning
 
     visible: open || cerrando
     color: "transparent"
@@ -251,8 +251,8 @@ PanelWindow {
                         Layout.preferredHeight: Ui.s(22)
                         radius: Ui.s(1)
                         color: centro.noMolestar
-                            ? "#332E27"
-                            : (noMolestarPointer.containsMouse ? "#2E2C28" : "transparent")
+                            ? Theme.colHoverDeep
+                            : (noMolestarPointer.containsMouse ? Theme.colHover : "transparent")
                         border.width: Math.max(1, Ui.s(1))
                         border.color: centro.noMolestar || noMolestarPointer.containsMouse
                             ? centro.colAccent
@@ -301,7 +301,7 @@ PanelWindow {
                         Layout.preferredWidth: textoLimpiar.implicitWidth + Ui.s(14)
                         Layout.preferredHeight: Ui.s(22)
                         radius: Ui.s(1)
-                        color: limpiarPointer.containsMouse ? "#2E2C28" : "transparent"
+                        color: limpiarPointer.containsMouse ? Theme.colHover : "transparent"
                         border.width: Math.max(1, Ui.s(1))
                         border.color: limpiarPointer.containsMouse
                             ? centro.colAccent
@@ -421,7 +421,7 @@ PanelWindow {
                                     Layout.preferredHeight: Ui.s(18)
                                     radius: Ui.s(1)
                                     color: descartarPointer.containsMouse
-                                        ? "#2E2C28"
+                                        ? Theme.colHover
                                         : "transparent"
 
                                     Behavior on color {
@@ -491,7 +491,7 @@ PanelWindow {
                                         Layout.preferredHeight: Ui.s(22)
                                         radius: Ui.s(1)
                                         color: accionPointer.containsMouse
-                                            ? "#2E2C28"
+                                            ? Theme.colHover
                                             : "transparent"
                                         border.width: Math.max(1, Ui.s(1))
                                         border.color: accionPointer.containsMouse

@@ -39,7 +39,7 @@ Opciones:
   --dry-run        Mostrar las acciones sin ejecutarlas
   --no-deps        No instalar dependencias con pacman
   --no-optional    No instalar dependencias opcionales
-  --no-extras      No copiar configs de extras/ (cliphist, swappy, tema)
+  --no-extras      No copiar configs de extras/ (cliphist, swappy, tema, hyprlock/hypridle)
   --no-services    No habilitar servicios (bluetooth, NetworkManager, cliphist...)
   --no-binds       No añadir atajos ni ajustes de Quickshell a Hyprland
   --link           Si el repo no está en ~/.config/quickshell, enlazarlo ahí
@@ -450,6 +450,10 @@ if [ "$INSTALL_EXTRAS" -eq 1 ]; then
         "$CONFIG_DIR/systemd/user/cliphist.service.d/override.conf"
     copy_if_missing "$REPO_DIR/extras/swappy/config" \
         "$CONFIG_DIR/swappy/config"
+    copy_if_missing "$REPO_DIR/extras/hyprlock/hyprlock.conf" \
+        "$HYPR_DIR/hyprlock.conf"
+    copy_if_missing "$REPO_DIR/extras/hypridle/hypridle.conf" \
+        "$HYPR_DIR/hypridle.conf"
     copy_if_missing "$REPO_DIR/extras/themes/YoRHa-dark/gtk-3.0/gtk.css" \
         "$HOME/.themes/YoRHa-dark/gtk-3.0/gtk.css"
     copy_if_missing "$REPO_DIR/extras/themes/YoRHa-dark/gtk-3.20/gtk.css" \
@@ -518,27 +522,98 @@ has_quickshell_binds() {
     grep -q "qs ipc call quicksettings toggle\|quickshell/scripts/screenshot" "$1" 2>/dev/null
 }
 
-append_binds() {
-    local target="$1" snippet="$2" marker="$3"
+backup_file() {
+    local target="$1"
+    local backup="${target}.bak.$(date +%Y%m%d-%H%M%S)"
+    info "Respaldando ${target#"$HOME"/} en ${backup#"$HOME"/}"
+    if [ "$DRY_RUN" -eq 1 ]; then
+        dry "cp -p $target $backup"
+    else
+        cp -p "$target" "$backup"
+    fi
+}
+
+# Añade o actualiza el bloque gestionado entre marcadores sin tocar nada fuera
+# de él. Si el bloque ya existe, lo reemplaza por el fragmento actual.
+install_binds_block() {
+    local target="$1" snippet="$2" kind="$3"
+    local start end
+
+    if [ "$kind" = "lua" ]; then
+        start="-- >>> quickshell-config >>>"
+        end="-- <<< quickshell-config <<<"
+    else
+        start="# >>> quickshell-config >>>"
+        end="# <<< quickshell-config <<<"
+    fi
+
     if [ ! -f "$target" ]; then
-        return 1
-    fi
-    if grep -q "$marker" "$target" 2>/dev/null; then
-        info "Los atajos ya están en ${target#"$HOME"/} (marcador presente)."
-        return 0
-    fi
-    if has_quickshell_binds "$target"; then
-        info "Se detectaron atajos de Quickshell en ${target#"$HOME"/}; no se duplican."
+        warn "No existe ${target#"$HOME"/}; se omiten atajos."
         return 0
     fi
     if [ ! -f "$snippet" ]; then
         warn "No existe el fragmento $snippet; se omiten atajos."
         return 0
     fi
+
+    if grep -qxF -- "$start" "$target" 2>/dev/null && grep -qxF -- "$end" "$target" 2>/dev/null; then
+        local tmp actual
+        tmp="$(mktemp)"
+        actual="$(mktemp)"
+
+        awk -v start="$start" -v end="$end" -v snippet="$snippet" '
+            $0 == start {
+                while ((getline linea < snippet) > 0) print linea
+                close(snippet)
+                skip = 1
+                next
+            }
+            skip && $0 == end { skip = 0; next }
+            !skip { print }
+        ' "$target" > "$tmp"
+
+        awk -v start="$start" -v end="$end" '
+            $0 == start { print; dentro = 1; next }
+            dentro { print }
+            dentro && $0 == end { exit }
+        ' "$target" > "$actual"
+
+        if cmp -s "$actual" "$snippet"; then
+            info "Atajos de Quickshell ya actualizados en ${target#"$HOME"/}."
+            rm -f "$tmp" "$actual"
+            return 0
+        fi
+
+        info "Actualizando bloque gestionado de Quickshell en ${target#"$HOME"/}"
+        if [ "$DRY_RUN" -eq 1 ]; then
+            backup_file "$target"
+            dry "reemplazar el bloque entre '$start' y '$end' con $snippet (sin tocar el resto)"
+            rm -f "$tmp" "$actual"
+            return 0
+        fi
+
+        if ! grep -qxF -- "$end" "$tmp"; then
+            warn "No se pudo reconstruir el bloque gestionado; no se modifica ${target#"$HOME"/}."
+            rm -f "$tmp" "$actual"
+            return 0
+        fi
+
+        backup_file "$target"
+        cat "$tmp" > "$target"
+        rm -f "$tmp" "$actual"
+        return 0
+    fi
+
+    if has_quickshell_binds "$target"; then
+        info "Se detectaron atajos de Quickshell en ${target#"$HOME"/}; no se duplican."
+        return 0
+    fi
+
     info "Añadiendo atajos de Quickshell a ${target#"$HOME"/}"
     if [ "$DRY_RUN" -eq 1 ]; then
         dry "cat $snippet >> $target"
     else
+        backup_file "$target"
         printf '\n' >> "$target"
         cat "$snippet" >> "$target"
     fi
@@ -587,18 +662,39 @@ ensure_hyprland_settings() {
 
 if [ "$INSTALL_BINDS" -eq 1 ]; then
     if [ -f "$HYPR_DIR/hyprland.lua" ]; then
-        append_binds "$HYPR_DIR/hyprland.lua" \
-            "$REPO_DIR/extras/hyprland-binds.lua" ">>> quickshell-config >>>"
+        install_binds_block "$HYPR_DIR/hyprland.lua" \
+            "$REPO_DIR/extras/hyprland-binds.lua" lua
         ensure_hyprland_settings "$HYPR_DIR/hyprland.lua" lua
     elif [ -f "$HYPR_DIR/hyprland.conf" ]; then
-        append_binds "$HYPR_DIR/hyprland.conf" \
-            "$REPO_DIR/extras/hyprland-binds.conf" ">>> quickshell-config >>>"
+        install_binds_block "$HYPR_DIR/hyprland.conf" \
+            "$REPO_DIR/extras/hyprland-binds.conf" conf
         ensure_hyprland_settings "$HYPR_DIR/hyprland.conf" conf
     else
         warn "No se encontró $HYPR_DIR/hyprland.lua ni hyprland.conf; añade los atajos y ajustes de extras/ manualmente."
     fi
 else
     info "Instalación de atajos y ajustes de Hyprland omitida (--no-binds)."
+fi
+
+# ----------------------------------------------------------------------
+# 6b. Lanzador de waypaper (cambio automático de backend)
+# ----------------------------------------------------------------------
+if [ -f "$TARGET/scripts/waypaper-open" ]; then
+    LOCAL_BIN="${XDG_BIN_HOME:-$HOME/.local/bin}"
+    WAYPAPER_LINK="$LOCAL_BIN/waypaper"
+    WAYPAPER_WRAPPER="$TARGET/scripts/waypaper-open"
+    if [ -L "$WAYPAPER_LINK" ] && [ "$(readlink -f "$WAYPAPER_LINK" 2>/dev/null || true)" = "$(readlink -f "$WAYPAPER_WRAPPER" 2>/dev/null || true)" ]; then
+        info "Lanzador de waypaper ya enlazado en ${WAYPAPER_LINK#"$HOME"/}."
+    else
+        if [ -e "$WAYPAPER_LINK" ] || [ -L "$WAYPAPER_LINK" ]; then
+            backup_file "$WAYPAPER_LINK"
+        fi
+        info "Enlazando lanzador de waypaper en ${WAYPAPER_LINK#"$HOME"/} -> $WAYPAPER_WRAPPER"
+        run mkdir -p "$LOCAL_BIN"
+        run ln -sfn "$WAYPAPER_WRAPPER" "$WAYPAPER_LINK"
+    fi
+else
+    warn "No existe $TARGET/scripts/waypaper-open; se omite el lanzador de waypaper."
 fi
 
 # ----------------------------------------------------------------------
@@ -640,8 +736,12 @@ Siguientes pasos:
       qs -d
       qs ipc call quicksettings toggle
   - Prueba los atajos:
+      SUPER + L  (bloquear sesión con hyprlock)
       SUPER + R  (lanzador)
       SUPER + A  (panel de ajustes rápidos)
+      SUPER + W  (selector nativo de fondos)
       SUPER + SHIFT + V  (portapapeles)
       Print / SUPER + Print / SUPER + SHIFT + Print  (capturas)
+  - hypridle se inicia con Hyprland y gestiona pantalla apagada,
+    bloqueo y suspensión por inactividad (~/.config/hypr/hypridle.conf).
 EOF

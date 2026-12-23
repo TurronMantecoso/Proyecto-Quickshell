@@ -1,0 +1,231 @@
+#!/usr/bin/env bash
+# Lista los fondos de la carpeta configurada en waypaper (imágenes y vídeos).
+# No invoca waypaper para evitar que arranque awww-daemon al importar su parser.
+# Salida: JSON con {path, name, kind, thumb} para cada fondo.
+# Reutiliza la caché de miniaturas de waypaper y, si falta la de un vídeo,
+# intenta generarla con ffmpegthumbnailer o ffmpeg.
+
+set -u
+
+python3 - <<'PY'
+import configparser
+import hashlib
+import json
+import os
+import pathlib
+import random
+import shutil
+import subprocess
+import sys
+
+VIDEO_EXT = {
+    ".webm", ".mkv", ".flv", ".vob", ".ogv", ".ogg", ".rrc", ".gifv",
+    ".mng", ".mov", ".avi", ".qt", ".wmv", ".yuv", ".rm", ".asf",
+    ".amv", ".mp4", ".m4p", ".m4v", ".mpg", ".mp2", ".mpeg", ".mpe",
+    ".mpv", ".svi", ".3gp", ".3g2", ".mxf", ".roq", ".nsv", ".f4v",
+    ".f4p", ".f4a", ".f4b", ".mod", ".m2ts", ".mts", ".ts",
+}
+
+IMAGE_EXT = {
+    ".gif", ".jpg", ".jpeg", ".png", ".webp", ".bmp", ".pnm", ".tiff",
+    ".tif", ".avif", ".jxl",
+}
+
+MEDIA_EXT = VIDEO_EXT | IMAGE_EXT
+
+home = pathlib.Path(os.environ.get("HOME", ""))
+config_home = pathlib.Path(os.environ.get("XDG_CONFIG_HOME", home / ".config"))
+state_home = pathlib.Path(os.environ.get("XDG_STATE_HOME", home / ".local" / "state"))
+cache_home = pathlib.Path(os.environ.get("XDG_CACHE_HOME", home / ".cache"))
+config_file = config_home / "waypaper" / "config.ini"
+state_file = state_home / "waypaper" / "state.ini"
+waypaper_cache = cache_home / "waypaper"
+thumb_cache = cache_home / "quickshell" / "wallpapers"
+
+cfg = configparser.ConfigParser(interpolation=None)
+cfg.read(config_file, "utf-8")
+if not cfg.has_section("Settings"):
+    cfg.add_section("Settings")
+
+use_xdg_state = cfg.getboolean("Settings", "use_xdg_state", fallback=False)
+
+parser = cfg
+section = "Settings"
+if use_xdg_state and state_file.exists():
+    state = configparser.ConfigParser(interpolation=None)
+    state.read(state_file, "utf-8")
+    if state.has_section("State"):
+        parser = state
+        section = "State"
+
+
+def get_raw(key, fallback=""):
+    if parser.has_option(section, key):
+        return parser.get(section, key, fallback=fallback, raw=True)
+    if cfg.has_option("Settings", key):
+        return cfg.get("Settings", key, fallback=fallback, raw=True)
+    return fallback
+
+
+def get_bool(key, fallback=False):
+    try:
+        return cfg.getboolean("Settings", key, fallback=fallback)
+    except ValueError:
+        return fallback
+
+
+folder_raw = get_raw("folder", "")
+if not folder_raw.strip():
+    pictures = home / "Pictures"
+    if not pictures.exists():
+        pictures = home
+    folder_raw = str(pictures)
+
+folders = []
+for line in folder_raw.split("\n"):
+    text = line.strip()
+    if not text:
+        continue
+    folder = pathlib.Path(text).expanduser()
+    if folder not in folders:
+        folders.append(folder)
+
+include_subfolders = get_bool("subfolders", False)
+include_all_subfolders = get_bool("all_subfolders", False)
+include_hidden = get_bool("show_hidden", False)
+only_gifs = get_bool("show_gifs_only", False)
+sort_option = cfg.get("Settings", "sort", fallback="name").strip() or "name"
+
+paths = []
+seen = set()
+
+for folder in folders:
+    try:
+        folder_abs = pathlib.Path(os.path.abspath(str(folder)))
+    except OSError:
+        continue
+    if not folder_abs.is_dir():
+        continue
+
+    for root, dirs, files in os.walk(folder_abs, followlinks=True):
+        if not include_hidden:
+            dirs[:] = [d for d in dirs if not d.startswith(".")]
+
+        root_path = pathlib.Path(root)
+        if str(root_path) != str(folder_abs):
+            if not include_subfolders:
+                continue
+            if not include_all_subfolders:
+                try:
+                    depth = len(root_path.relative_to(folder_abs).parts)
+                except ValueError:
+                    depth = 99
+                if depth > 1:
+                    continue
+
+        for name in files:
+            if not include_hidden and name.startswith("."):
+                continue
+            suffix = pathlib.Path(name).suffix.lower()
+            if suffix not in MEDIA_EXT:
+                continue
+            if only_gifs and not name.casefold().endswith(".gif"):
+                continue
+            full_path = root_path / name
+            try:
+                if full_path.stat().st_size == 0:
+                    continue
+            except OSError:
+                continue
+            key = os.path.abspath(str(full_path))
+            if key in seen:
+                continue
+            seen.add(key)
+            paths.append(key)
+
+if sort_option in ("name", "namerev"):
+    paths.sort(key=lambda p: p.casefold(), reverse=(sort_option == "namerev"))
+elif sort_option in ("date", "daterev"):
+    paths.sort(key=lambda p: os.path.getmtime(p), reverse=(sort_option == "daterev"))
+elif sort_option == "random":
+    random.shuffle(paths)
+
+
+def video_thumb(path, source):
+    try:
+        thumb_cache.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        return ""
+
+    digest = hashlib.md5(
+        bytes(os.path.realpath(path), "UTF-8"), usedforsecurity=False
+    ).hexdigest()
+    target = thumb_cache / f"{digest}.jpg"
+    try:
+        if target.exists() and target.stat().st_mtime >= source.stat().st_mtime:
+            return str(target)
+    except OSError:
+        pass
+
+    tool = shutil.which("ffmpegthumbnailer")
+    if tool:
+        try:
+            subprocess.run(
+                [tool, "-i", path, "-o", str(target), "-s", "320", "-q", "7"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=10,
+                check=False,
+            )
+        except (OSError, subprocess.SubprocessError):
+            pass
+
+    if not target.exists():
+        ffmpeg = shutil.which("ffmpeg")
+        if ffmpeg:
+            try:
+                subprocess.run(
+                    [
+                        ffmpeg, "-y", "-loglevel", "error", "-ss", "0.5",
+                        "-i", path, "-frames:v", "1", "-vf", "scale=320:-2",
+                        str(target),
+                    ],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=10,
+                    check=False,
+                )
+            except (OSError, subprocess.SubprocessError):
+                pass
+
+    return str(target) if target.exists() else ""
+
+
+items = []
+for path in paths:
+    source = pathlib.Path(path)
+    suffix = source.suffix.lower()
+    kind = "video" if suffix in VIDEO_EXT else "image"
+
+    digest = hashlib.md5(
+        bytes(os.path.realpath(path), "UTF-8"), usedforsecurity=False
+    ).hexdigest()
+    cached = waypaper_cache / f"{digest}.png"
+
+    if cached.exists():
+        thumb = str(cached)
+    elif kind == "video":
+        thumb = video_thumb(path, source)
+    else:
+        # Qt puede escalar la imagen original si todavía no hay caché.
+        thumb = path
+
+    items.append({
+        "path": path,
+        "name": source.name,
+        "kind": kind,
+        "thumb": thumb,
+    })
+
+print(json.dumps(items, ensure_ascii=True))
+PY

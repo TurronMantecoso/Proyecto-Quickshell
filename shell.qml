@@ -19,33 +19,29 @@ ShellRoot {
         source: Qt.resolvedUrl("assets/fonts/DepartureMono-Regular.otf")
     }
 
-    // Fondo de pantalla animado (vídeo en bucle, silenciado, una superficie por monitor)
-    VideoWallpaper {
-        id: videoWallpaper
-    }
-
-    // Estado global del lanzador, compartido entre la barra y el overlay
+    // Estado global del lanzador. Es un overlay a pantalla completa y no
+    // exclusivo: puede convivir con los paneles y cerrarse sin afectarlos.
     property bool launcherOpen: false
 
-    // Estado del dashboard del sistema
-    property bool dashboardOpen: false
+    // Panel activo. Los paneles son exclusivos entre sí; "" = ninguno.
+    // Valores: "quicksettings", "dashboard", "calendar", "notifications",
+    // "power", "clipboard", "wallpaper" o "tray".
+    property string overlayActivo: ""
 
-    // Estado del calendario del reloj
-    property bool calendarOpen: false
-
-    // Estado del centro de notificaciones
-    property bool notificationsOpen: false
-
-    // Estado del menú de energía
-    property bool powerOpen: false
-
-    // Estado del historial del portapapeles
-    property bool clipboardOpen: false
-
-    // Estado del panel de ajustes rápidos
-    property bool quickSettingsOpen: false
-    // Sección visible del panel: "todo", "audio", "red" o "sistema"
+    // Sección visible del panel de ajustes rápidos:
+    // "todo", "audio", "red" o "sistema".
     property string quickSettingsSeccion: "todo"
+
+    // Alias de solo lectura para que la barra y los overlays consulten el
+    // estado con los nombres de siempre.
+    readonly property bool dashboardOpen: overlayActivo === "dashboard"
+    readonly property bool calendarOpen: overlayActivo === "calendar"
+    readonly property bool notificationsOpen: overlayActivo === "notifications"
+    readonly property bool powerOpen: overlayActivo === "power"
+    readonly property bool clipboardOpen: overlayActivo === "clipboard"
+    readonly property bool quickSettingsOpen: overlayActivo === "quicksettings"
+    readonly property bool wallpaperOpen: overlayActivo === "wallpaper"
+    readonly property bool trayOpen: overlayActivo === "tray"
 
     // Pantalla con el foco actual (para atajos, IPC, OSD y notificaciones)
     readonly property var pantallaConFoco: {
@@ -72,102 +68,113 @@ ShellRoot {
         return pantallaConFoco
     }
 
+    // Cierra el panel indicado, solo si es el que está activo.
+    function cerrarOverlay(nombre) {
+        if (overlayActivo === nombre)
+            overlayActivo = ""
+    }
+
+    // Cierra todos los paneles y el lanzador.
     function cerrarOverlays() {
-        dashboardOpen = false
-        calendarOpen = false
-        notificationsOpen = false
-        powerOpen = false
-        clipboardOpen = false
+        overlayActivo = ""
         launcherOpen = false
     }
 
+    // Abre un panel exclusivo en la pantalla indicada.
+    function abrirOverlay(nombre, pantalla) {
+        pantallaOverlay = pantallaObjetivo(pantalla)
+        overlayActivo = nombre
+    }
+
+    // Alterna un panel exclusivo. Al abrirlo se fija su pantalla.
+    function alternarOverlay(nombre, pantalla) {
+        var abrir = overlayActivo !== nombre
+        if (abrir)
+            pantallaOverlay = pantallaObjetivo(pantalla)
+        overlayActivo = abrir ? nombre : ""
+    }
+
+    // Ajustes rápidos: conservan la sección solicitada.
     function abrirAjustes(seccion, pantalla) {
         if (seccion === undefined)
             seccion = "todo"
-        cerrarOverlays()
+        launcherOpen = false
         pantallaOverlay = pantallaObjetivo(pantalla)
         quickSettingsSeccion = seccion
-        quickSettingsOpen = true
+        overlayActivo = "quicksettings"
     }
 
     function alternarAjustes(seccion, pantalla) {
         if (seccion === undefined)
             seccion = "todo"
-        var abrir = !quickSettingsOpen || quickSettingsSeccion !== seccion
-        cerrarOverlays()
+        var abrir = overlayActivo !== "quicksettings"
+            || quickSettingsSeccion !== seccion
+        launcherOpen = false
         pantallaOverlay = pantallaObjetivo(pantalla)
         quickSettingsSeccion = seccion
-        quickSettingsOpen = abrir
+        overlayActivo = abrir ? "quicksettings" : ""
     }
 
-    // Abre una sección cerrando las demás (overlays exclusivos)
+    // Paneles exclusivos sin lógica extra.
     function alternarDashboard(pantalla) {
-        var abrir = !dashboardOpen
-        calendarOpen = false
-        notificationsOpen = false
-        powerOpen = false
-        clipboardOpen = false
-        quickSettingsOpen = false
-        pantallaOverlay = pantallaObjetivo(pantalla)
-        dashboardOpen = abrir
+        alternarOverlay("dashboard", pantalla)
     }
 
     function alternarCalendario(pantalla) {
-        var abrir = !calendarOpen
-        dashboardOpen = false
-        notificationsOpen = false
-        powerOpen = false
-        clipboardOpen = false
-        quickSettingsOpen = false
-        pantallaOverlay = pantallaObjetivo(pantalla)
-        calendarOpen = abrir
+        alternarOverlay("calendar", pantalla)
     }
 
     function alternarNotificaciones(pantalla) {
-        var abrir = !notificationsOpen
-        dashboardOpen = false
-        calendarOpen = false
-        powerOpen = false
-        clipboardOpen = false
-        quickSettingsOpen = false
-        pantallaOverlay = pantallaObjetivo(pantalla)
-        notificationsOpen = abrir
+        alternarOverlay("notifications", pantalla)
     }
 
     function abrirNotificaciones(pantalla) {
-        dashboardOpen = false
-        calendarOpen = false
-        powerOpen = false
-        clipboardOpen = false
-        quickSettingsOpen = false
-        pantallaOverlay = pantallaObjetivo(pantalla)
-        notificationsOpen = true
+        abrirOverlay("notifications", pantalla)
     }
 
+    // El menú de energía cierra también el lanzador.
     function alternarEnergia(pantalla) {
-        var abrir = !powerOpen
-        dashboardOpen = false
-        calendarOpen = false
-        notificationsOpen = false
+        var abrir = overlayActivo !== "power"
         launcherOpen = false
-        clipboardOpen = false
-        quickSettingsOpen = false
-        pantallaOverlay = pantallaObjetivo(pantalla)
-        powerOpen = abrir
+        if (abrir)
+            pantallaOverlay = pantallaObjetivo(pantalla)
+        overlayActivo = abrir ? "power" : ""
     }
 
+    function abrirEnergia(pantalla) {
+        launcherOpen = false
+        abrirOverlay("power", pantalla)
+    }
+
+    // El portapapeles cierra también el lanzador.
     function alternarPortapapeles(pantalla) {
-        var abrir = !clipboardOpen
-        dashboardOpen = false
-        calendarOpen = false
-        notificationsOpen = false
-        powerOpen = false
+        var abrir = overlayActivo !== "clipboard"
         launcherOpen = false
-        quickSettingsOpen = false
-        pantallaOverlay = pantallaObjetivo(pantalla)
-        clipboardOpen = abrir
+        if (abrir)
+            pantallaOverlay = pantallaObjetivo(pantalla)
+        overlayActivo = abrir ? "clipboard" : ""
     }
 
+    function abrirPortapapeles(pantalla) {
+        launcherOpen = false
+        abrirOverlay("clipboard", pantalla)
+    }
+
+    // El selector de fondos cierra también el lanzador.
+    function alternarFondos(pantalla) {
+        var abrir = overlayActivo !== "wallpaper"
+        launcherOpen = false
+        if (abrir)
+            pantallaOverlay = pantallaObjetivo(pantalla)
+        overlayActivo = abrir ? "wallpaper" : ""
+    }
+
+    function abrirFondos(pantalla) {
+        launcherOpen = false
+        abrirOverlay("wallpaper", pantalla)
+    }
+
+    // El lanzador no altera el panel activo (puede convivir con él).
     function alternarLauncher(pantalla) {
         var abrir = !launcherOpen
         if (abrir)
@@ -264,7 +271,7 @@ ShellRoot {
         }
 
         function close() {
-            shellRoot.quickSettingsOpen = false
+            shellRoot.cerrarOverlay("quicksettings")
         }
     }
 
@@ -276,18 +283,213 @@ ShellRoot {
         }
 
         function open() {
-            shellRoot.dashboardOpen = false
-            shellRoot.calendarOpen = false
-            shellRoot.notificationsOpen = false
-            shellRoot.powerOpen = false
-            shellRoot.launcherOpen = false
-            shellRoot.quickSettingsOpen = false
-            shellRoot.pantallaOverlay = shellRoot.pantallaObjetivo()
-            shellRoot.clipboardOpen = true
+            shellRoot.abrirPortapapeles()
         }
 
         function close() {
-            shellRoot.clipboardOpen = false
+            shellRoot.cerrarOverlay("clipboard")
+        }
+    }
+
+    IpcHandler {
+        target: "tray"
+
+        function toggle() {
+            shellRoot.alternarOverlay("tray")
+        }
+
+        function open() {
+            shellRoot.abrirOverlay("tray")
+        }
+
+        function close() {
+            shellRoot.cerrarOverlay("tray")
+        }
+    }
+
+    IpcHandler {
+        target: "dashboard"
+
+        function toggle() {
+            shellRoot.alternarDashboard()
+        }
+
+        function open() {
+            shellRoot.abrirOverlay("dashboard")
+        }
+
+        function close() {
+            shellRoot.cerrarOverlay("dashboard")
+        }
+    }
+
+    IpcHandler {
+        target: "calendar"
+
+        function toggle() {
+            shellRoot.alternarCalendario()
+        }
+
+        function open() {
+            shellRoot.abrirOverlay("calendar")
+        }
+
+        function close() {
+            shellRoot.cerrarOverlay("calendar")
+        }
+    }
+
+    IpcHandler {
+        target: "notifications"
+
+        function toggle() {
+            shellRoot.alternarNotificaciones()
+        }
+
+        function open() {
+            shellRoot.abrirNotificaciones()
+        }
+
+        function close() {
+            shellRoot.cerrarOverlay("notifications")
+        }
+    }
+
+    IpcHandler {
+        target: "power"
+
+        function toggle() {
+            shellRoot.alternarEnergia()
+        }
+
+        function open() {
+            shellRoot.abrirEnergia()
+        }
+
+        function close() {
+            shellRoot.cerrarOverlay("power")
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // Fondo de pantalla (waypaper como fuente de verdad)
+    // ---------------------------------------------------------------------
+    // El shell no dibuja su propio fondo: solo lee el estado de waypaper.
+    // awww aplica imágenes y mpvpaper aplica vídeos, siempre en todas las
+    // pantallas (monitors = All).
+    property var wallpaperRutas: []
+    property var wallpaperEntradas: []
+    property string wallpaperBackend: ""
+    property bool wallpaperDisponible: false
+
+    function actualizarWaypaper(texto) {
+        try {
+            var datos = JSON.parse(String(texto || ""))
+            if (!Array.isArray(datos) || datos.length === 0)
+                throw new Error("sin datos")
+
+            var rutas = []
+            var entradas = []
+            var backend = ""
+            for (var i = 0; i < datos.length; i++) {
+                var entrada = datos[i] || {}
+                var ruta = entrada.wallpaper ? String(entrada.wallpaper) : ""
+                if (ruta)
+                    rutas.push(ruta)
+                if (entrada.backend)
+                    backend = String(entrada.backend)
+                entradas.push({
+                    monitor: String(entrada.monitor || ""),
+                    wallpaper: ruta,
+                    backend: String(entrada.backend || "")
+                })
+            }
+
+            shellRoot.wallpaperRutas = rutas
+            shellRoot.wallpaperEntradas = entradas
+            shellRoot.wallpaperBackend = backend
+            shellRoot.wallpaperDisponible = true
+        } catch (e) {
+            shellRoot.wallpaperRutas = []
+            shellRoot.wallpaperEntradas = []
+            shellRoot.wallpaperBackend = ""
+            shellRoot.wallpaperDisponible = false
+        }
+    }
+
+    function leerWaypaper() {
+        if (!leerWaypaperProceso.running)
+            leerWaypaperProceso.running = true
+    }
+
+    function abrirWaypaperExterno() {
+        if (procesoWaypaper.running)
+            return
+        procesoWaypaper.command = [Quickshell.shellPath("scripts/waypaper-open")]
+        procesoWaypaper.running = true
+    }
+
+    function restaurarWaypaper() {
+        if (procesoWaypaper.running)
+            return
+        procesoWaypaper.command = [Quickshell.shellPath("scripts/wallpaper-restore")]
+        procesoWaypaper.running = true
+    }
+
+    Process {
+        id: leerWaypaperProceso
+
+        command: [Quickshell.shellPath("scripts/wallpaper-status")]
+
+        stdout: StdioCollector {
+            onStreamFinished: shellRoot.actualizarWaypaper(text)
+        }
+
+        onExited: {
+            if (exitCode !== 0) {
+                shellRoot.wallpaperRutas = []
+                shellRoot.wallpaperEntradas = []
+                shellRoot.wallpaperBackend = ""
+                shellRoot.wallpaperDisponible = false
+            }
+        }
+    }
+
+    Process {
+        id: procesoWaypaper
+
+        onExited: shellRoot.leerWaypaper()
+    }
+
+    IpcHandler {
+        target: "wallpaper"
+
+        // Abre el selector nativo de fondos.
+        function open() {
+            shellRoot.abrirFondos()
+        }
+
+        function toggle() {
+            shellRoot.alternarFondos()
+        }
+
+        function close() {
+            shellRoot.cerrarOverlay("wallpaper")
+        }
+
+        // Abre el selector externo de waypaper (respaldo).
+        function external() {
+            shellRoot.abrirWaypaperExterno()
+        }
+
+        // Restaura el último wallpaper configurado en waypaper.
+        function restore() {
+            shellRoot.restaurarWaypaper()
+        }
+
+        // Vuelve a leer el estado sin aplicar cambios.
+        function refresh() {
+            shellRoot.leerWaypaper()
         }
     }
 
@@ -324,7 +526,7 @@ ShellRoot {
 
             // Apariencia de la ventana
             implicitHeight: Ui.s(36)
-            color: "#171717"
+            color: Theme.colBar
 
             // Distribución en tres zonas: izquierda, centro y derecha
             RowLayout {
@@ -359,13 +561,13 @@ ShellRoot {
                             scale: powerPointer.pressed ? 0.94 : 1.0
                             color: powerPointer.containsMouse
                                     || (shellRoot.powerOpen && bar.overlayAqui)
-                                ? "#2E2C28"
-                                : "#292929"
+                                ? Theme.colHover
+                                : Theme.colBarButton
                             border.width: 1
                             border.color: powerPointer.containsMouse
                                     || (shellRoot.powerOpen && bar.overlayAqui)
-                                ? "#A58B65"
-                                : "#3A3833"
+                                ? Theme.colAccent
+                                : Theme.colSoftLine
 
                             Behavior on color {
                                 ColorAnimation { duration: 120 }
@@ -390,8 +592,8 @@ ShellRoot {
 
                                 property color colorTrazo: powerPointer.containsMouse
                                     || (shellRoot.powerOpen && bar.overlayAqui)
-                                    ? "#C8B99F"
-                                    : "#A58B65"
+                                    ? Theme.colText
+                                    : Theme.colAccent
 
                                 onColorTrazoChanged: requestPaint()
                                 onWidthChanged: requestPaint()
@@ -530,6 +732,16 @@ ShellRoot {
                                     : "NOTIFICACIONES"
                                 onClicked: shellRoot.alternarNotificaciones(bar.screen)
                             }
+                            TrayDropdown {
+                                id: bandeja
+
+                                overlayAbierto: shellRoot.trayOpen && bar.overlayAqui
+                                otroOverlayAbierto: shellRoot.overlayActivo !== ""
+                                    && shellRoot.overlayActivo !== "tray"
+
+                                onSolicitudAbrir: shellRoot.abrirOverlay("tray", bar.screen)
+                                onSolicitudCerrar: shellRoot.cerrarOverlay("tray")
+                            }
                         }
 
                         // Reloj clickeable: abre el calendario
@@ -543,12 +755,12 @@ ShellRoot {
                             radius: Ui.s(2)
                             color: relojPointer.containsMouse
                                     || (shellRoot.calendarOpen && bar.overlayAqui)
-                                ? "#2E2C28"
+                                ? Theme.colHover
                                 : "transparent"
                             border.width: Math.max(1, Ui.s(1))
                             border.color: relojPointer.containsMouse
                                     || (shellRoot.calendarOpen && bar.overlayAqui)
-                                ? "#A58B65"
+                                ? Theme.colAccent
                                 : "transparent"
 
                             transformOrigin: Item.Center
@@ -570,7 +782,7 @@ ShellRoot {
                             Clock {
                                 id: reloj
                                 anchors.centerIn: parent
-                                color: "#C8B99F"
+                                color: Theme.colText
                                 font.family: Ui.fuente
                                 font.pixelSize: Ui.s(14)
                                 font.letterSpacing: Ui.f(0.8)
@@ -595,7 +807,7 @@ ShellRoot {
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 height: Math.max(1, Ui.s(1))
-                color: "#2E2C28"
+                color: Theme.colHover
             }
 
         }
@@ -610,6 +822,10 @@ ShellRoot {
     }
 
     BrightnessOSD {
+        screen: shellRoot.pantallaConFoco
+    }
+
+    KeyboardOSD {
         screen: shellRoot.pantallaConFoco
     }
 
@@ -634,18 +850,35 @@ ShellRoot {
         open: shellRoot.quickSettingsOpen
         seccion: shellRoot.quickSettingsSeccion
 
-        onCloseRequested: shellRoot.quickSettingsOpen = false
-
-        onOpenPowerMenu: {
-            shellRoot.quickSettingsOpen = false
-            shellRoot.dashboardOpen = false
-            shellRoot.calendarOpen = false
-            shellRoot.notificationsOpen = false
-            shellRoot.clipboardOpen = false
-            shellRoot.launcherOpen = false
-            shellRoot.pantallaOverlay = quickSettings.screen
-            shellRoot.powerOpen = true
+        onOpenChanged: {
+            if (quickSettings.open)
+                shellRoot.leerWaypaper()
         }
+
+        onCloseRequested: shellRoot.cerrarOverlay("quicksettings")
+
+        onOpenPowerMenu: shellRoot.abrirEnergia(quickSettings.screen)
+    }
+
+    // ---------------------------------------------------------------------
+    // Overlay del selector nativo de fondos
+    // ---------------------------------------------------------------------
+    WallpaperSelector {
+        id: wallpaperSelector
+
+        screen: shellRoot.pantallaOverlay ?? shellRoot.pantallaConFoco
+        open: shellRoot.wallpaperOpen
+        entradasActuales: shellRoot.wallpaperEntradas
+        backendActual: shellRoot.wallpaperBackend
+
+        onOpenChanged: {
+            if (open)
+                shellRoot.leerWaypaper()
+        }
+
+        onCloseRequested: shellRoot.cerrarOverlay("wallpaper")
+
+        onWallpaperChanged: shellRoot.leerWaypaper()
     }
 
     // ---------------------------------------------------------------------
@@ -659,7 +892,7 @@ ShellRoot {
         cpuPorcentaje: monitorCpu.porcentaje
         nucleos: monitorCpu.nucleos
 
-        onCloseRequested: shellRoot.dashboardOpen = false
+        onCloseRequested: shellRoot.cerrarOverlay("dashboard")
     }
 
     // ---------------------------------------------------------------------
@@ -670,7 +903,7 @@ ShellRoot {
 
         screen: shellRoot.pantallaOverlay ?? shellRoot.pantallaConFoco
         open: shellRoot.calendarOpen
-        onCloseRequested: shellRoot.calendarOpen = false
+        onCloseRequested: shellRoot.cerrarOverlay("calendar")
     }
 
     // ---------------------------------------------------------------------
@@ -681,7 +914,7 @@ ShellRoot {
 
         screen: shellRoot.pantallaOverlay ?? shellRoot.pantallaConFoco
         open: shellRoot.clipboardOpen
-        onCloseRequested: shellRoot.clipboardOpen = false
+        onCloseRequested: shellRoot.cerrarOverlay("clipboard")
     }
 
     // ---------------------------------------------------------------------
@@ -692,7 +925,7 @@ ShellRoot {
 
         screen: shellRoot.pantallaOverlay ?? shellRoot.pantallaConFoco
         open: shellRoot.powerOpen
-        onCloseRequested: shellRoot.powerOpen = false
+        onCloseRequested: shellRoot.cerrarOverlay("power")
     }
 
     // ---------------------------------------------------------------------
@@ -729,7 +962,7 @@ ShellRoot {
                 servicioNotificaciones.marcarLeidas()
         }
 
-        onCloseRequested: shellRoot.notificationsOpen = false
+        onCloseRequested: shellRoot.cerrarOverlay("notifications")
 
         onDismissRequested: function(notif) {
             servicioNotificaciones.descartar(notif)
@@ -786,7 +1019,7 @@ ShellRoot {
         // Fondo atenuado; clic fuera cierra el lanzador
         Rectangle {
             anchors.fill: parent
-            color: "#990C0C0B"
+            color: Theme.colScrim
 
             MouseArea {
                 anchors.fill: parent

@@ -1,7 +1,7 @@
 import QtQuick
 
 // Mini gráfica de historial (sparkline) estilo YoRHa.
-// series: [{ valores: [n1, n2, ...], color: "#A58B65" }, ...]
+// series: [{ valores: [n1, n2, ...], color: Theme.colAccent }, ...]
 Canvas {
     id: grafico
 
@@ -9,7 +9,7 @@ Canvas {
     property real valorMaximo: 0 // 0 = escala automática
     property int muestrasMaximas: 32
     property bool mostrarGuia: true
-    property color colorGuia: "#2E2C28"
+    property color colorGuia: Theme.colHover
 
     onSeriesChanged: requestPaint()
     onValorMaximoChanged: requestPaint()
@@ -76,7 +76,7 @@ Canvas {
             if (!datos || datos.length === 0)
                 continue
 
-            var colorLinea = series[i].color || "#A58B65"
+            var colorLinea = series[i].color || Theme.colAccent
             var n = Math.min(datos.length, total)
             var inicio = total - n
             var puntos = []

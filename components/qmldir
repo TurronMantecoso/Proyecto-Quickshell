@@ -1,4 +1,5 @@
 singleton Ui 1.0 Ui.qml
+singleton Theme 1.0 Theme.qml
 AppLauncher 1.0 AppLauncher.qml
 Audio 1.0 Audio.qml
 AudioMonitor 1.0 AudioMonitor.qml
@@ -13,8 +14,8 @@ QuickSlider 1.0 QuickSlider.qml
 QuickToggle 1.0 QuickToggle.qml
 Sparkline 1.0 Sparkline.qml
 StatusIcon 1.0 StatusIcon.qml
+TrayDropdown 1.0 TrayDropdown.qml
 TrayMenu 1.0 TrayMenu.qml
 TrayMenuPanel 1.0 TrayMenuPanel.qml
 TraySubmenu 1.0 TraySubmenu.qml
-VideoWallpaper 1.0 VideoWallpaper.qml
 Workspace 1.0 Workspace.qml

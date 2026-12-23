@@ -47,14 +47,14 @@ PanelWindow {
     signal closeRequested()
 
     // Paleta YoRHa
-    readonly property color colBackground: "#1C1C1A"
-    readonly property color colPanel: "#232321"
-    readonly property color colLine: "#5A554D"
-    readonly property color colSoftLine: "#3A3833"
-    readonly property color colText: "#C8B99F"
-    readonly property color colMuted: "#A49B8C"
-    readonly property color colAccent: "#A58B65"
-    readonly property color colDim: "#6E6A62"
+    readonly property color colBackground: Theme.colBackground
+    readonly property color colPanel: Theme.colPanel
+    readonly property color colLine: Theme.colLine
+    readonly property color colSoftLine: Theme.colSoftLine
+    readonly property color colText: Theme.colText
+    readonly property color colMuted: Theme.colMuted
+    readonly property color colAccent: Theme.colAccent
+    readonly property color colDim: Theme.colDim
 
     visible: open || cerrando
     color: "transparent"
@@ -142,9 +142,9 @@ PanelWindow {
         Layout.alignment: Qt.AlignVCenter
 
         radius: Ui.s(1)
-        color: pointer.containsMouse ? "#2E2C28" : "transparent"
+        color: pointer.containsMouse ? Theme.colHover : "transparent"
         border.width: Math.max(1, Ui.s(1))
-        border.color: pointer.containsMouse ? "#A58B65" : "#3A3833"
+        border.color: pointer.containsMouse ? Theme.colAccent : Theme.colSoftLine
 
         Behavior on color {
             ColorAnimation { duration: 120 }
@@ -158,7 +158,7 @@ PanelWindow {
 
             anchors.centerIn: parent
             text: boton.texto
-            color: pointer.containsMouse ? "#C8B99F" : "#A49B8C"
+            color: pointer.containsMouse ? Theme.colText : Theme.colMuted
             font.family: Ui.fuente
             font.pixelSize: boton.tamanoTexto
             font.letterSpacing: Ui.f(0.5)
@@ -396,17 +396,17 @@ PanelWindow {
                             radius: Ui.s(1)
 
                             color: esHoy
-                                ? "#A58B65"
+                                ? Theme.colAccent
                                 : esSeleccionado
-                                    ? "#2E2C28"
+                                    ? Theme.colHover
                                     : (diaPointer.containsMouse && valido
-                                        ? "#2A2926"
+                                        ? Theme.colHoverSoft
                                         : "transparent")
 
                             border.width: esSeleccionado && !esHoy
                                 ? Math.max(1, Ui.s(1))
                                 : 0
-                            border.color: "#A58B65"
+                            border.color: Theme.colAccent
 
                             Behavior on color {
                                 ColorAnimation { duration: 120 }
@@ -416,13 +416,13 @@ PanelWindow {
                                 anchors.centerIn: parent
                                 text: celdaDia.valido ? String(celdaDia.dia) : ""
                                 color: celdaDia.esHoy
-                                    ? "#1C1C1A"
+                                    ? Theme.colBackground
                                     : celdaDia.esSeleccionado
                                         || diaPointer.containsMouse
-                                            ? "#C8B99F"
+                                            ? Theme.colText
                                             : celdaDia.esFinDeSemana
-                                                ? "#6E6A62"
-                                                : "#A49B8C"
+                                                ? Theme.colDim
+                                                : Theme.colMuted
                                 font.family: Ui.fuente
                                 font.pixelSize: Ui.s(11)
 

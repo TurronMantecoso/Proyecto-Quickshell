@@ -37,13 +37,13 @@ Item {
         radius: Ui.s(2)
 
         color: root.active
-            ? "#2E2C28"
-            : (root.clickable && hoverArea.containsMouse ? "#2E2C28" : "transparent")
+            ? Theme.colHover
+            : (root.clickable && hoverArea.containsMouse ? Theme.colHover : "transparent")
 
         border.width: root.clickable ? Math.max(1, Ui.s(1)) : 0
         border.color: root.active
-            ? "#A58B65"
-            : (root.clickable && hoverArea.containsMouse ? "#A58B65" : "transparent")
+            ? Theme.colAccent
+            : (root.clickable && hoverArea.containsMouse ? Theme.colAccent : "transparent")
 
         Behavior on color {
             ColorAnimation { duration: 120 }
@@ -138,9 +138,9 @@ Item {
             implicitWidth: tipText.implicitWidth + Ui.s(18)
             implicitHeight: tipText.implicitHeight + Ui.s(10)
 
-            color: "#1C1C1A"
+            color: Theme.colBackground
             border.width: Math.max(1, Ui.s(1))
-            border.color: "#5A554D"
+            border.color: Theme.colLine
             radius: Ui.s(1)
 
             Rectangle {
@@ -148,7 +148,7 @@ Item {
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
                 width: Ui.s(2)
-                color: "#A58B65"
+                color: Theme.colAccent
             }
 
             Text {
@@ -157,7 +157,7 @@ Item {
                 anchors.centerIn: parent
                 anchors.horizontalCenterOffset: Ui.s(1)
                 text: root.tooltip
-                color: "#C8B99F"
+                color: Theme.colText
                 font.family: Ui.fuente
                 font.pixelSize: Ui.s(10)
                 font.letterSpacing: Ui.f(0.4)

@@ -24,14 +24,14 @@ Rectangle {
     }
 
     // Paleta YoRHa
-    readonly property color colBackground: "#1C1C1A"
-    readonly property color colLine: "#5A554D"
-    readonly property color colSoftLine: "#3A3833"
-    readonly property color colText: "#C8B99F"
-    readonly property color colMuted: "#A49B8C"
-    readonly property color colAccent: "#A58B65"
-    readonly property color colDim: "#6E6A62"
-    readonly property color colHover: "#2E2C28"
+    readonly property color colBackground: Theme.colBackground
+    readonly property color colLine: Theme.colLine
+    readonly property color colSoftLine: Theme.colSoftLine
+    readonly property color colText: Theme.colText
+    readonly property color colMuted: Theme.colMuted
+    readonly property color colAccent: Theme.colAccent
+    readonly property color colDim: Theme.colDim
+    readonly property color colHover: Theme.colHover
 
     readonly property real margenLateral: Ui.s(6)
     readonly property real margenVertical: Ui.s(7)

@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Post-comando opcional para waypaper.
+# Uso en ~/.config/waypaper/config.ini:
+#   post_command = ~/.config/quickshell/scripts/wallpaper-post $wallpaper
+#
+# Supone el emparejamiento habitual: imágenes con awww y vídeos con mpvpaper.
+# - Vídeo: retira awww/swww para que mpvpaper sea el único fondo y no
+#   regenera la paleta (matugen/wallust no trabajan sobre vídeo).
+# - Imagen: retira mpvpaper y delega en el script de paleta del usuario,
+#   si existe, para conservar los colores de las demás apps.
+
+set -u
+
+ruta="${1:-}"
+[ -n "$ruta" ] || exit 0
+
+case "${ruta,,}" in
+    *.mp4|*.m4p|*.m4v|*.mkv|*.webm|*.mov|*.avi|*.qt|*.wmv|*.flv|*.f4v|*.f4p|*.f4a|*.f4b|*.mpg|*.mp2|*.mpeg|*.mpe|*.mpv|*.svi|*.3gp|*.3g2|*.mxf|*.roq|*.nsv|*.mod|*.m2ts|*.mts|*.ts|*.vob|*.ogv|*.ogg|*.gifv|*.mng|*.yuv|*.rm|*.asf|*.amv|*.rrc)
+        # waypaper lanza mpvpaper y ejecuta este post-comando en paralelo:
+        # esperamos un instante a que el proceso aparezca antes de decidir.
+        for _ in 1 2 3 4 5; do
+            pgrep -x mpvpaper >/dev/null 2>&1 && break
+            sleep 0.1
+        done
+        if pgrep -x mpvpaper >/dev/null 2>&1; then
+            pkill -x awww-daemon 2>/dev/null || true
+            pkill -x swww-daemon 2>/dev/null || true
+        else
+            echo "wallpaper-post: el backend actual no reproduce vídeos; usá mpvpaper en waypaper" >&2
+        fi
+        exit 0
+        ;;
+esac
+
+pkill -x mpvpaper 2>/dev/null || true
+sleep 0.2
+
+# set-wallpaper.sh intenta `awww init`, que awww no soporta: aseguramos el
+# daemon antes de delegar para que el cambio vídeo -> imagen no quede en negro.
+if ! pgrep -x awww-daemon >/dev/null 2>&1 \
+    && ! pgrep -x swww-daemon >/dev/null 2>&1 \
+    && command -v awww-daemon >/dev/null 2>&1; then
+    setsid awww-daemon >/dev/null 2>&1 < /dev/null &
+    sleep 0.4
+fi
+
+script="$HOME/.config/hypr/scripts/set-wallpaper.sh"
+if [ -x "$script" ]; then
+    exec "$script" "$ruta"
+fi
+
+exit 0

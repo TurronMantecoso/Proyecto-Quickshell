@@ -6,6 +6,9 @@ Pendientes.md
 *.tmp
 *.bak
 
+# Archivos del agente pi
+.pi/
+
 # Archivos de sistema
 .DS_Store
 Thumbs.db

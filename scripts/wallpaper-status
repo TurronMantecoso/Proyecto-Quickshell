@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Lee el estado de waypaper (config.ini o state.ini) sin invocar waypaper.
+# `waypaper --list` puede lanzar awww-daemon al importar su parser, y el
+# daemon hereda stdout: dentro de una sustitución de comando eso deja la
+# tubería abierta y bloquea la lectura. Este script evita ese efecto.
+# Salida: JSON equivalente a `waypaper --list`.
+
+set -u
+
+python3 - <<'PY'
+import configparser
+import json
+import os
+import pathlib
+import sys
+
+VIDEO_EXT = {
+    ".webm", ".mkv", ".flv", ".vob", ".ogv", ".ogg", ".rrc", ".gifv",
+    ".mng", ".mov", ".avi", ".qt", ".wmv", ".yuv", ".rm", ".asf",
+    ".amv", ".mp4", ".m4p", ".m4v", ".mpg", ".mp2", ".mpeg", ".mpe",
+    ".mpv", ".svi", ".3gp", ".3g2", ".mxf", ".roq", ".nsv", ".f4v",
+    ".f4p", ".f4a", ".f4b", ".mod", ".m2ts", ".mts", ".ts",
+}
+
+home = pathlib.Path(os.environ.get("HOME", ""))
+config_home = pathlib.Path(os.environ.get("XDG_CONFIG_HOME", home / ".config"))
+state_home = pathlib.Path(os.environ.get("XDG_STATE_HOME", home / ".local" / "state"))
+config_file = config_home / "waypaper" / "config.ini"
+state_file = state_home / "waypaper" / "state.ini"
+
+cfg = configparser.ConfigParser(interpolation=None)
+cfg.read(config_file, "utf-8")
+if not cfg.has_section("Settings"):
+    cfg.add_section("Settings")
+
+use_xdg_state = False
+if cfg.has_option("Settings", "use_xdg_state"):
+    use_xdg_state = cfg.getboolean("Settings", "use_xdg_state", fallback=False)
+
+section = "Settings"
+parser = cfg
+if use_xdg_state:
+    state = configparser.ConfigParser(interpolation=None)
+    if state_file.exists():
+        state.read(state_file, "utf-8")
+    if state.has_section("State"):
+        parser = state
+        section = "State"
+
+backend = parser.get(section, "backend", fallback="")
+monitors_raw = parser.get(section, "monitors", fallback="", raw=True)
+wallpapers_raw = parser.get(section, "wallpaper", fallback="", raw=True)
+
+monitors = [m.strip() for m in monitors_raw.split("\n") if m.strip()] if monitors_raw else []
+wallpapers = [w.strip() for w in wallpapers_raw.split("\n") if w.strip()] if wallpapers_raw else []
+wallpapers = [str(pathlib.Path(w).expanduser()) if w else "" for w in wallpapers]
+
+# El backend guardado puede ser mpvpaper mientras el selector está abierto
+# (para listar imágenes y vídeos); para el estado real manda el tipo de fondo.
+if backend in ("awww", "mpvpaper"):
+    if any(pathlib.Path(w).suffix.lower() in VIDEO_EXT for w in wallpapers):
+        backend = "mpvpaper"
+    elif wallpapers:
+        backend = "awww"
+
+if not monitors or not wallpapers:
+    sys.exit(0)
+
+data = [
+    {"monitor": monitor, "wallpaper": wallpaper, "backend": backend}
+    for monitor, wallpaper in zip(monitors, wallpapers)
+]
+print(json.dumps(data))
+PY

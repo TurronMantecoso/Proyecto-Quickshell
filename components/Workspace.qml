@@ -16,13 +16,13 @@ Rectangle {
 
     // Apariencia
     color: activo
-        ? "#A58B65"
+        ? Theme.colAccent
         : pointer.containsMouse
-            ? "#332F2A"
-            : "#292929"
+            ? Theme.colActiveBg
+            : Theme.colBarButton
 
     border.width: !activo && pointer.containsMouse ? Math.max(1, Ui.s(1)) : 0
-    border.color: "#5A554D"
+    border.color: Theme.colLine
 
     transformOrigin: Item.Center
     scale: pointer.pressed ? 0.94 : 1.0
@@ -33,10 +33,10 @@ Rectangle {
 
         text: workspace.numero
         color: workspace.activo
-            ? "#292929"
+            ? Theme.colBarButton
             : pointer.containsMouse
-                ? "#C8B99F"
-                : "#A49B8C"
+                ? Theme.colText
+                : Theme.colMuted
 
         font.family: Ui.fuente
         font.pixelSize: Ui.s(Qt.application.font.pixelSize > 0 ? Qt.application.font.pixelSize : 12)

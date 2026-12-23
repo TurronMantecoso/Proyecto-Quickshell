@@ -43,14 +43,14 @@ PanelWindow {
     }
 
     // Paleta YoRHa
-    readonly property color colBackground: "#1C1C1A"
-    readonly property color colPanel: "#232321"
-    readonly property color colLine: "#5A554D"
-    readonly property color colSoftLine: "#3A3833"
-    readonly property color colText: "#C8B99F"
-    readonly property color colMuted: "#A49B8C"
-    readonly property color colAccent: "#A58B65"
-    readonly property color colDim: "#6E6A62"
+    readonly property color colBackground: Theme.colBackground
+    readonly property color colPanel: Theme.colPanel
+    readonly property color colLine: Theme.colLine
+    readonly property color colSoftLine: Theme.colSoftLine
+    readonly property color colText: Theme.colText
+    readonly property color colMuted: Theme.colMuted
+    readonly property color colAccent: Theme.colAccent
+    readonly property color colDim: Theme.colDim
 
     visible: open || cerrando
     color: "transparent"
@@ -217,7 +217,7 @@ PanelWindow {
         // Fondo atenuado; clic fuera cierra
         Rectangle {
             anchors.fill: parent
-            color: "#990C0C0B"
+            color: Theme.colScrim
         }
 
         MouseArea {
@@ -443,9 +443,9 @@ PanelWindow {
                         height: Ui.s(38)
 
                         color: seleccionada
-                            ? "#2E2C28"
+                            ? Theme.colHover
                             : (filaPointer.containsMouse
-                                ? "#232321"
+                                ? Theme.colPanel
                                 : "transparent")
                         radius: Ui.s(1)
                         border.width: Math.max(1, Ui.s(1))

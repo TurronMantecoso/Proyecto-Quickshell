@@ -31,16 +31,16 @@ PanelWindow {
     signal openPowerMenu()
 
     // Paleta YoRHa
-    readonly property color colBackground: "#1C1C1A"
-    readonly property color colPanel: "#232321"
-    readonly property color colLine: "#5A554D"
-    readonly property color colSoftLine: "#3A3833"
-    readonly property color colText: "#C8B99F"
-    readonly property color colMuted: "#A49B8C"
-    readonly property color colAccent: "#A58B65"
-    readonly property color colDim: "#6E6A62"
-    readonly property color colWarning: "#A65F42"
-    readonly property color colHover: "#2E2C28"
+    readonly property color colBackground: Theme.colBackground
+    readonly property color colPanel: Theme.colPanel
+    readonly property color colLine: Theme.colLine
+    readonly property color colSoftLine: Theme.colSoftLine
+    readonly property color colText: Theme.colText
+    readonly property color colMuted: Theme.colMuted
+    readonly property color colAccent: Theme.colAccent
+    readonly property color colDim: Theme.colDim
+    readonly property color colWarning: Theme.colWarning
+    readonly property color colHover: Theme.colHover
 
     // ------------------------------------------------------------------
     // Audio (PipeWire)
@@ -423,7 +423,7 @@ PanelWindow {
 
     Process {
         id: bloquearProceso
-        command: ["loginctl", "lock-session"]
+        command: [Quickshell.shellPath("scripts/lock-session")]
     }
 
     // ------------------------------------------------------------------
@@ -754,7 +754,7 @@ PanelWindow {
                                     radius: Ui.s(1)
                                     color: {
                                         if (panel.salida === modelData)
-                                            return "#332E27"
+                                            return Theme.colHoverDeep
                                         return salidaPointer.containsMouse
                                             ? panel.colHover : "transparent"
                                     }
@@ -875,7 +875,7 @@ PanelWindow {
                                     Layout.preferredHeight: Ui.s(26)
                                     radius: Ui.s(1)
                                     color: esSeleccionada
-                                        ? "#332E27"
+                                        ? Theme.colHoverDeep
                                         : (redPointer.containsMouse ? panel.colHover : "transparent")
 
                                     Behavior on color {
@@ -982,7 +982,7 @@ PanelWindow {
                                 passwordCharacter: "•"
                                 color: panel.colText
                                 selectionColor: panel.colAccent
-                                selectedTextColor: "#1C1C1A"
+                                selectedTextColor: Theme.colBackground
                                 clip: true
                                 font.family: Ui.fuente
                                 font.pixelSize: Ui.s(9)
@@ -1000,7 +1000,7 @@ PanelWindow {
                                 Layout.preferredWidth: textoConectar.implicitWidth + Ui.s(12)
                                 Layout.preferredHeight: Ui.s(20)
                                 radius: Ui.s(1)
-                                color: conectarPointer.containsMouse ? "#332E27" : "transparent"
+                                color: conectarPointer.containsMouse ? Theme.colHoverDeep : "transparent"
                                 border.width: Math.max(1, Ui.s(1))
                                 border.color: conectarPointer.containsMouse
                                     ? panel.colAccent : panel.colSoftLine
@@ -1307,7 +1307,7 @@ PanelWindow {
                             Rectangle {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: Ui.s(5)
-                                color: "#3A3833"
+                                color: Theme.colSoftLine
 
                                 Rectangle {
                                     width: parent.width * (panel.bateria
@@ -1315,7 +1315,7 @@ PanelWindow {
                                         : 0)
                                     height: parent.height
                                     color: panel.bateriaCargando
-                                        ? "#C8B99F"
+                                        ? Theme.colText
                                         : (panel.bateria && panel.bateria.percentage <= 0.2
                                             ? panel.colWarning
                                             : panel.colAccent)
@@ -1371,7 +1371,7 @@ PanelWindow {
                                     height: Ui.s(18)
                                     radius: Ui.s(1)
                                     color: activo
-                                        ? "#332E27"
+                                        ? Theme.colHoverDeep
                                         : (perfilPointer.containsMouse ? panel.colHover : "transparent")
                                     border.width: Math.max(1, Ui.s(1))
                                     border.color: activo ? panel.colAccent : panel.colSoftLine

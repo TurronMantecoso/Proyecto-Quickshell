@@ -84,12 +84,12 @@ PanelWindow {
             }
         }
 
-        color: "#292929"
+        color: Theme.colBarButton
         radius: Ui.s(12)
 
         border {
             width: Math.max(1, Ui.s(1))
-            color: "#5A554D"
+            color: Theme.colLine
         }
 
         Row {
@@ -114,7 +114,7 @@ PanelWindow {
 
                 anchors.verticalCenter: parent.verticalCenter
 
-                color: "#5A554D"
+                color: Theme.colLine
             }
 
             Rectangle {
@@ -124,14 +124,14 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
 
                 radius: Ui.s(2)
-                color: "#49443D"
+                color: Theme.colLineStrong
 
                 Rectangle {
                     width: parent.width * Math.max(0, Math.min(osd.nivel, 1))
                     height: parent.height
                     radius: parent.radius
 
-                    color: "#C8B99F"
+                    color: Theme.colText
 
                     Behavior on width {
                         NumberAnimation {
@@ -146,7 +146,7 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
 
                 text: Math.round(osd.nivel * 100) + "%"
-                color: "#C8B99F"
+                color: Theme.colText
                 font.pixelSize: Ui.s(13)
                 font.family: Ui.fuente
             }

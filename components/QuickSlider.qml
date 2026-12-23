@@ -33,7 +33,7 @@ Item {
         anchors.top: parent.top
         anchors.leftMargin: Ui.s(6)
         text: root.etiqueta
-        color: "#A49B8C"
+        color: Theme.colMuted
         font.family: Ui.fuente
         font.pixelSize: Ui.s(9)
         font.letterSpacing: Ui.f(0.8)
@@ -52,10 +52,10 @@ Item {
             height: Ui.s(16)
             radius: Ui.s(1)
             color: root.silenciado
-                ? "#3A2B23"
-                : (mutePointer.containsMouse ? "#2E2C28" : "transparent")
+                ? Theme.colWarningSoft
+                : (mutePointer.containsMouse ? Theme.colHover : "transparent")
             border.width: Math.max(1, Ui.s(1))
-            border.color: root.silenciado ? "#A65F42" : "#5A554D"
+            border.color: root.silenciado ? Theme.colWarning : Theme.colLine
 
             Behavior on color {
                 ColorAnimation { duration: 110 }
@@ -66,7 +66,7 @@ Item {
 
                 anchors.centerIn: parent
                 text: root.silenciado ? "SIL" : "SON"
-                color: root.silenciado ? "#D19A7D" : "#A49B8C"
+                color: root.silenciado ? Theme.colWarningText : Theme.colMuted
                 font.family: Ui.fuente
                 font.pixelSize: Ui.s(8)
                 font.letterSpacing: Ui.f(0.6)
@@ -87,7 +87,7 @@ Item {
             text: root.silenciado && root.mostrarSilencio
                 ? "MUTE"
                 : Math.round(root.valor * 100) + "%"
-            color: root.silenciado && root.mostrarSilencio ? "#A65F42" : "#C8B99F"
+            color: root.silenciado && root.mostrarSilencio ? Theme.colWarning : Theme.colText
             font.family: Ui.fuente
             font.pixelSize: Ui.s(9)
             font.letterSpacing: Ui.f(0.6)
@@ -113,7 +113,7 @@ Item {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             height: Math.max(1, Ui.s(3))
-            color: "#3A3833"
+            color: Theme.colSoftLine
         }
 
         Rectangle {
@@ -121,7 +121,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: pista.width * root.limitar(root.valor)
             height: Math.max(1, Ui.s(3))
-            color: root.silenciado && root.mostrarSilencio ? "#A65F42" : "#A58B65"
+            color: root.silenciado && root.mostrarSilencio ? Theme.colWarning : Theme.colAccent
 
             Behavior on width {
                 enabled: !arrastre.pressed
@@ -135,9 +135,9 @@ Item {
             width: Ui.s(5)
             height: Ui.s(14)
             radius: Ui.s(1)
-            color: arrastre.pressed ? "#E0D3BB" : "#C8B99F"
+            color: arrastre.pressed ? Theme.colBright : Theme.colText
             border.width: Math.max(1, Ui.s(1))
-            border.color: "#1C1C1A"
+            border.color: Theme.colBackground
         }
 
         MouseArea {
