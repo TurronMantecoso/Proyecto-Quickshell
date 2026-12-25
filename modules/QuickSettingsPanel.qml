@@ -457,12 +457,22 @@ PanelWindow {
             onClicked: panel.closeRequested()
         }
 
+        // Zona recortada bajo la barra: la tarjeta se desliza desde detrás.
+        Item {
+            id: zonaDesplegable
+
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.topMargin: Ui.s(36) - Math.max(1, Ui.s(1))
+            clip: true
+
         Rectangle {
             id: card
 
             anchors.top: parent.top
             anchors.right: parent.right
-            anchors.topMargin: Ui.s(46)
             anchors.rightMargin: Ui.s(12)
 
             width: panel.anchoPanel
@@ -471,17 +481,15 @@ PanelWindow {
                 backdrop.height - Ui.s(58)
             )
 
-            color: panel.colBackground
+            color: Theme.colBar
             radius: Ui.s(2)
-            border.width: Math.max(1, Ui.s(1))
-            border.color: panel.colLine
 
             opacity: panel.open ? 1 : 0
             scale: panel.open ? 1 : 0.97
             transformOrigin: Item.TopRight
 
             transform: Translate {
-                y: panel.open ? 0 : -Ui.s(12)
+                y: panel.open ? 0 : -(card.height + Ui.s(12))
 
                 Behavior on y {
                     NumberAnimation {
@@ -507,14 +515,30 @@ PanelWindow {
                 anchors.fill: parent
             }
 
+            // Bordes laterales e inferior (sin borde superior para quedar
+            // unida a la barra superior).
             Rectangle {
-                anchors.top: parent.top
                 anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: Math.max(1, Ui.s(1))
+                color: panel.colLine
+            }
 
-                width: Ui.s(64)
-                height: Math.max(1, Ui.s(2))
+            Rectangle {
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: Math.max(1, Ui.s(1))
+                color: panel.colLine
+            }
 
-                color: panel.colAccent
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                height: Math.max(1, Ui.s(1))
+                color: panel.colLine
             }
 
             Flickable {
@@ -1495,6 +1519,7 @@ PanelWindow {
                     opacity: 0.8
                 }
             }
+        }
         }
     }
 }

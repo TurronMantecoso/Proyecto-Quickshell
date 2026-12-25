@@ -33,7 +33,9 @@ optional cliphist
 optional wl-clipboard
 optional grim
 optional slurp
-optional swappy
+optional hyprpicker
+# grimblast-git está en AUR; install.sh lo instala con paru/yay si falta.
+optional grimblast-git
 optional jq
 optional playerctl
 optional xdg-user-dirs

@@ -39,7 +39,7 @@ Opciones:
   --dry-run        Mostrar las acciones sin ejecutarlas
   --no-deps        No instalar dependencias con pacman
   --no-optional    No instalar dependencias opcionales
-  --no-extras      No copiar configs de extras/ (cliphist, swappy, tema, hyprlock/hypridle)
+  --no-extras      No copiar configs de extras/ (cliphist, tema, hyprlock/hypridle)
   --no-services    No habilitar servicios (bluetooth, NetworkManager, cliphist...)
   --no-binds       No añadir atajos ni ajustes de Quickshell a Hyprland
   --link           Si el repo no está en ~/.config/quickshell, enlazarlo ahí
@@ -151,23 +151,58 @@ if [ "$INSTALL_DEPS" -eq 1 ]; then
     if ! command -v pacman >/dev/null 2>&1; then
         warn "pacman no está disponible; instala manualmente las dependencias de deps.txt."
     else
-        WANT_PKGS=("${CORE_PKGS[@]}")
-        if [ "$INSTALL_OPTIONAL" -eq 1 ]; then
-            WANT_PKGS+=("${OPTIONAL_PKGS[@]}")
-        fi
-
-        MISSING=()
-        for pkg in "${WANT_PKGS[@]}"; do
+        MISSING_CORE=()
+        for pkg in "${CORE_PKGS[@]}"; do
             if ! pacman -Qq "$pkg" >/dev/null 2>&1; then
-                MISSING+=("$pkg")
+                MISSING_CORE+=("$pkg")
             fi
         done
 
-        if [ "${#MISSING[@]}" -eq 0 ]; then
+        MISSING_OPTIONAL=()
+        if [ "$INSTALL_OPTIONAL" -eq 1 ]; then
+            for pkg in "${OPTIONAL_PKGS[@]}"; do
+                if ! pacman -Qq "$pkg" >/dev/null 2>&1; then
+                    MISSING_OPTIONAL+=("$pkg")
+                fi
+            done
+        fi
+
+        # Las dependencias núcleo se instalan juntas: si falla una, conviene
+        # saberlo antes de continuar con el resto del instalador.
+        if [ "${#MISSING_CORE[@]}" -gt 0 ]; then
+            info "Instalando dependencias núcleo: ${MISSING_CORE[*]}"
+            if ! run_priv pacman -S --needed --noconfirm "${MISSING_CORE[@]}"; then
+                err "No se pudieron instalar las dependencias núcleo: ${MISSING_CORE[*]}"
+                exit 1
+            fi
+        fi
+
+        # Las opcionales se instalan una a una: si alguna no está en los repos
+        # (o falla en AUR), el resto del sistema sigue funcionando.
+        for pkg in "${MISSING_OPTIONAL[@]}"; do
+            if pacman -Si "$pkg" >/dev/null 2>&1; then
+                info "Instalando dependencia opcional: $pkg"
+                if ! run_priv pacman -S --needed --noconfirm "$pkg"; then
+                    warn "No se pudo instalar $pkg; se continúa sin él."
+                fi
+            elif command -v paru >/dev/null 2>&1 || command -v yay >/dev/null 2>&1; then
+                helper="paru"
+                command -v paru >/dev/null 2>&1 || helper="yay"
+                if [ "$EUID" -eq 0 ]; then
+                    warn "$pkg no está en los repos y no se puede usar $helper como root; instálalo manualmente."
+                else
+                    info "Instalando dependencia opcional desde AUR con $helper: $pkg"
+                    if ! run "$helper" -S --needed --noconfirm "$pkg"; then
+                        warn "No se pudo instalar $pkg con $helper; se continúa sin él."
+                    fi
+                fi
+            else
+                warn "$pkg no está en los repos y no hay paru/yay para instalarlo desde AUR; se omite."
+            fi
+        done
+
+        if [ "${#MISSING_CORE[@]}" -eq 0 ] && [ "${#MISSING_OPTIONAL[@]}" -eq 0 ]; then
             info "Todas las dependencias seleccionadas ya están instaladas."
-        else
-            info "Instalando dependencias: ${MISSING[*]}"
-            run_priv pacman -S --needed --noconfirm "${MISSING[@]}"
         fi
     fi
 else
@@ -448,8 +483,6 @@ if [ "$INSTALL_EXTRAS" -eq 1 ]; then
         "$CONFIG_DIR/cliphist/config"
     copy_if_missing "$REPO_DIR/extras/cliphist/systemd-user-override.conf" \
         "$CONFIG_DIR/systemd/user/cliphist.service.d/override.conf"
-    copy_if_missing "$REPO_DIR/extras/swappy/config" \
-        "$CONFIG_DIR/swappy/config"
     copy_if_missing "$REPO_DIR/extras/hyprlock/hyprlock.conf" \
         "$HYPR_DIR/hyprlock.conf"
     copy_if_missing "$REPO_DIR/extras/hypridle/hypridle.conf" \

@@ -1,24 +1,12 @@
 #!/bin/sh
-# Capturas de pantalla para Hyprland (grim + slurp + swappy) con estética YoRHa.
+# Capturas de pantalla para Hyprland con grimblast (copia inmediata al portapapeles).
 # Uso: screenshot [region|full|window]
-#   region  Selección con slurp -> editor swappy -> notificación al guardar.
-#   full    Pantalla completa -> guardado directo -> notificación.
-#   window  Ventana activa -> guardado directo -> notificación.
+#   region  Selección de región/ventana con congelado y copia al portapapeles.
+#   full    Pantalla completa copiada al portapapeles.
+#   window  Ventana activa copiada al portapapeles.
 set -u
 
 modo="${1:-region}"
-
-pictures="${XDG_PICTURES_DIR:-}"
-if [ -z "$pictures" ] && command -v xdg-user-dir >/dev/null 2>&1; then
-    pictures="$(xdg-user-dir PICTURES 2>/dev/null)"
-fi
-[ -n "$pictures" ] || pictures="$HOME/Imágenes"
-dir="$pictures/Screenshots"
-mkdir -p "$dir"
-
-runtime="${XDG_RUNTIME_DIR:-/tmp}"
-sello="$(date +%Y-%m-%d_%H-%M-%S)"
-destino="$dir/Captura_$sello.png"
 
 notificar() {
     if command -v notify-send >/dev/null 2>&1; then
@@ -26,71 +14,33 @@ notificar() {
     fi
 }
 
-seleccionar_region() {
-    slurp \
-        -b '#1c1c1acc' \
-        -c '#a58b65ff' \
-        -s '#a58b6533' \
-        -B '#232321cc' \
-        -w 2 \
-        -F "Departure Mono" \
-        -d 2>/dev/null
-}
+if ! command -v grimblast >/dev/null 2>&1; then
+    notificar "CAPTURA // ERROR" "grimblast no está instalado"
+    exit 1
+fi
+
+# Selección con la paleta YoRHa (slurp hereda la tipografía del sistema).
+export SLURP_ARGS='-b #1c1c1acc -c #a58b65ff -s #a58b6533 -B #232321cc -w 2'
 
 case "$modo" in
     region)
-        geom="$(seleccionar_region)" || exit 0
-        [ -n "$geom" ] || exit 0
-
-        tmp="$runtime/captura-quickshell-$$.png"
-        marca="$runtime/captura-quickshell-$$.marker"
-        trap 'rm -f "$tmp" "$marca"' EXIT INT TERM
-
-        if ! grim -g "$geom" "$tmp"; then
-            notificar "CAPTURA // ERROR" "No se pudo capturar la región"
-            exit 1
-        fi
-
-        touch "$marca"
-
-        if command -v swappy >/dev/null 2>&1; then
-            GTK_THEME="YoRHa-dark" swappy -f "$tmp" >/dev/null 2>&1
-        else
-            cp "$tmp" "$destino" || {
-                notificar "CAPTURA // ERROR" "No se pudo guardar la captura"
-                exit 1
-            }
-            notificar "CAPTURA // GUARDADA" "$(basename "$destino")"
-            exit 0
-        fi
-
-        nuevo="$(find "$dir" -maxdepth 1 -type f -name '*.png' -newer "$marca" \
-            -printf '%T@ %p\n' 2>/dev/null | sort -nr | head -n 1 | cut -d ' ' -f 2-)"
-
-        if [ -n "$nuevo" ]; then
-            notificar "CAPTURA // GUARDADA" "$(basename "$nuevo")"
-        fi
+        # Si se cancela la selección no se muestra aviso.
+        grimblast --freeze copy area >/dev/null 2>&1 || exit 0
+        notificar "CAPTURA // COPIADA" "Región copiada al portapapeles"
         ;;
     full)
-        if ! grim "$destino"; then
+        if ! grimblast copy screen >/dev/null 2>&1; then
             notificar "CAPTURA // ERROR" "No se pudo capturar la pantalla"
             exit 1
         fi
-        notificar "CAPTURA // GUARDADA" "$(basename "$destino")"
+        notificar "CAPTURA // COPIADA" "Pantalla completa copiada al portapapeles"
         ;;
     window)
-        geom="$(hyprctl activewindow -j 2>/dev/null \
-            | jq -r 'if .at and .size then "\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])" else empty end' \
-            2>/dev/null)"
-        if [ -z "$geom" ]; then
-            notificar "CAPTURA // ERROR" "No hay una ventana activa"
+        if ! grimblast copy active >/dev/null 2>&1; then
+            notificar "CAPTURA // ERROR" "No hay una ventana activa que capturar"
             exit 1
         fi
-        if ! grim -g "$geom" "$destino"; then
-            notificar "CAPTURA // ERROR" "No se pudo capturar la ventana"
-            exit 1
-        fi
-        notificar "CAPTURA // GUARDADA" "$(basename "$destino")"
+        notificar "CAPTURA // COPIADA" "Ventana activa copiada al portapapeles"
         ;;
     *)
         echo "Uso: $0 [region|full|window]" >&2

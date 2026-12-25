@@ -25,7 +25,7 @@ ShellRoot {
 
     // Panel activo. Los paneles son exclusivos entre sí; "" = ninguno.
     // Valores: "quicksettings", "dashboard", "calendar", "notifications",
-    // "power", "clipboard", "wallpaper" o "tray".
+    // "power", "clipboard", "wallpaper", "media" o "tray".
     property string overlayActivo: ""
 
     // Sección visible del panel de ajustes rápidos:
@@ -41,7 +41,24 @@ ShellRoot {
     readonly property bool clipboardOpen: overlayActivo === "clipboard"
     readonly property bool quickSettingsOpen: overlayActivo === "quicksettings"
     readonly property bool wallpaperOpen: overlayActivo === "wallpaper"
+    readonly property bool mediaOpen: overlayActivo === "media"
     readonly property bool trayOpen: overlayActivo === "tray"
+
+    // Hay una ventana a pantalla completa en la pantalla con el foco.
+    // El panel multimedia no debe aparecer encima de vídeo a pantalla completa.
+    readonly property bool hayPantallaCompleta: {
+        var ws = Hyprland.focusedMonitor ? Hyprland.focusedMonitor.activeWorkspace : null
+        if (ws && ws.hasFullscreen)
+            return true
+        var ventana = Hyprland.activeToplevel
+        var f = ventana && ventana.lastIpcObject ? ventana.lastIpcObject.fullscreen : 0
+        return Number(f || 0) > 0
+    }
+
+    onHayPantallaCompletaChanged: {
+        if (hayPantallaCompleta && overlayActivo === "media")
+            overlayActivo = ""
+    }
 
     // Pantalla con el foco actual (para atajos, IPC, OSD y notificaciones)
     readonly property var pantallaConFoco: {
@@ -172,6 +189,28 @@ ShellRoot {
     function abrirFondos(pantalla) {
         launcherOpen = false
         abrirOverlay("wallpaper", pantalla)
+    }
+
+    // El panel multimedia cierra también el lanzador y no se abre si hay
+    // una ventana a pantalla completa.
+    function alternarMedios(pantalla) {
+        if (overlayActivo === "media") {
+            overlayActivo = ""
+            return
+        }
+        if (hayPantallaCompleta)
+            return
+        launcherOpen = false
+        pantallaOverlay = pantallaObjetivo(pantalla)
+        overlayActivo = "media"
+    }
+
+    function abrirMedios(pantalla) {
+        if (hayPantallaCompleta)
+            return
+        launcherOpen = false
+        pantallaOverlay = pantallaObjetivo(pantalla)
+        overlayActivo = "media"
     }
 
     // El lanzador no altera el panel activo (puede convivir con él).
@@ -368,6 +407,22 @@ ShellRoot {
 
         function close() {
             shellRoot.cerrarOverlay("power")
+        }
+    }
+
+    IpcHandler {
+        target: "media"
+
+        function toggle() {
+            shellRoot.alternarMedios()
+        }
+
+        function open() {
+            shellRoot.abrirMedios()
+        }
+
+        function close() {
+            shellRoot.cerrarOverlay("media")
         }
     }
 
@@ -810,6 +865,73 @@ ShellRoot {
                 color: Theme.colHover
             }
 
+            // Barra indicadora multimedia: emerge en el borde inferior
+            // centrado de la barra superior cuando hay algún reproductor.
+            Item {
+                id: indicadorMedios
+
+                readonly property bool disponible: !!mediaPanel.jugador
+                readonly property bool activo: shellRoot.mediaOpen && bar.overlayAqui
+                readonly property bool resaltado: indicadorPointer.containsMouse || activo
+
+                visible: disponible
+                anchors.bottom: parent.bottom
+                anchors.horizontalCenter: parent.horizontalCenter
+
+                width: Ui.s(108)
+                height: Ui.s(12)
+
+                Rectangle {
+                    id: pistaMedios
+
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+
+                    radius: Ui.s(1)
+
+                    height: indicadorMedios.resaltado
+                        ? Math.max(1, Ui.s(8))
+                        : Math.max(1, Ui.s(5))
+
+                    color: Theme.colLine
+
+                    Behavior on height {
+                        NumberAnimation {
+                            duration: 110
+                            easing.type: Easing.OutCubic
+                        }
+                    }
+
+                    // Progreso de la pista activa
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        width: parent.width * (indicadorMedios.disponible
+                            ? mediaPanel.proporcion
+                            : 0)
+                        radius: pistaMedios.radius
+                        color: mediaPanel.reproduciendo || indicadorMedios.activo
+                            ? Theme.colAccent
+                            : Theme.colMuted
+
+                        Behavior on color {
+                            ColorAnimation { duration: 120 }
+                        }
+                    }
+                }
+
+                MouseArea {
+                    id: indicadorPointer
+
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: shellRoot.alternarMedios(bar.screen)
+                }
+            }
+
         }
     }
 
@@ -880,6 +1002,17 @@ ShellRoot {
         onCloseRequested: shellRoot.cerrarOverlay("wallpaper")
 
         onWallpaperChanged: shellRoot.leerWaypaper()
+    }
+
+    // ---------------------------------------------------------------------
+    // Overlay del panel multimedia
+    // ---------------------------------------------------------------------
+    MediaPanel {
+        id: mediaPanel
+
+        screen: shellRoot.pantallaOverlay ?? shellRoot.pantallaConFoco
+        open: shellRoot.mediaOpen
+        onCloseRequested: shellRoot.cerrarOverlay("media")
     }
 
     // ---------------------------------------------------------------------

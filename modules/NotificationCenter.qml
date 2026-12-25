@@ -118,28 +118,36 @@ PanelWindow {
             onClicked: centro.closeRequested()
         }
 
+        // Zona recortada bajo la barra: la tarjeta se desliza desde detrás.
+        Item {
+            id: zonaDesplegable
+
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.topMargin: Ui.s(36) - Math.max(1, Ui.s(1))
+            clip: true
+
         Rectangle {
             id: card
 
             anchors.top: parent.top
             anchors.right: parent.right
-            anchors.topMargin: Ui.s(46)
             anchors.rightMargin: Ui.s(12)
 
             width: Math.min(Ui.s(348), parent.width - Ui.s(24))
             height: contenido.implicitHeight + Ui.s(32)
 
-            color: centro.colBackground
+            color: Theme.colBar
             radius: Ui.s(2)
-            border.width: Math.max(1, Ui.s(1))
-            border.color: centro.colLine
 
             opacity: centro.open ? 1 : 0
             scale: centro.open ? 1 : 0.97
             transformOrigin: Item.TopRight
 
             transform: Translate {
-                y: centro.open ? 0 : -Ui.s(12)
+                y: centro.open ? 0 : -(card.height + Ui.s(12))
 
                 Behavior on y {
                     NumberAnimation {
@@ -165,15 +173,30 @@ PanelWindow {
                 anchors.fill: parent
             }
 
-            // Trazo de acento superior
+            // Bordes laterales e inferior (sin borde superior para quedar
+            // unida a la barra superior).
             Rectangle {
-                anchors.top: parent.top
                 anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: Math.max(1, Ui.s(1))
+                color: centro.colLine
+            }
 
-                width: Ui.s(64)
-                height: Math.max(1, Ui.s(2))
+            Rectangle {
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: Math.max(1, Ui.s(1))
+                color: centro.colLine
+            }
 
-                color: centro.colAccent
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                height: Math.max(1, Ui.s(1))
+                color: centro.colLine
             }
 
             ColumnLayout {
@@ -582,6 +605,7 @@ PanelWindow {
                     font.letterSpacing: Ui.f(0.8)
                 }
             }
+        }
         }
     }
 }
