@@ -849,6 +849,7 @@ ShellRoot {
         screen: shellRoot.pantallaOverlay ?? shellRoot.pantallaConFoco
         open: shellRoot.quickSettingsOpen
         seccion: shellRoot.quickSettingsSeccion
+        monitorAudio: monitorAudio
 
         onOpenChanged: {
             if (quickSettings.open)

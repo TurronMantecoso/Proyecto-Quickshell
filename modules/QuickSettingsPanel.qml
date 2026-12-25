@@ -45,28 +45,12 @@ PanelWindow {
     // ------------------------------------------------------------------
     // Audio (PipeWire)
     // ------------------------------------------------------------------
-    property var salida: Pipewire.defaultAudioSink
-    property var fuente: Pipewire.defaultAudioSource
+    // Estado de audio compartido (único PwObjectTracker en AudioMonitor).
+    property var monitorAudio: null
+    readonly property var salida: monitorAudio ? monitorAudio.salida : null
+    readonly property var fuente: monitorAudio ? monitorAudio.fuente : null
     property bool mostrarSalidas: false
-    property var salidas: {
-        var valores = Pipewire.nodes ? Pipewire.nodes.values : []
-        return valores.filter(function(n) {
-            return n.isSink && !n.isStream && n.ready
-        })
-    }
-
-    PwObjectTracker {
-        objects: {
-            var lista = []
-            if (panel.salida)
-                lista.push(panel.salida)
-            if (panel.fuente)
-                lista.push(panel.fuente)
-            for (let i = 0; i < panel.salidas.length; i++)
-                lista.push(panel.salidas[i])
-            return lista
-        }
-    }
+    readonly property var salidas: monitorAudio ? monitorAudio.salidas : []
 
     // ------------------------------------------------------------------
     // Brillo (backlight del kernel + brightness-step)
